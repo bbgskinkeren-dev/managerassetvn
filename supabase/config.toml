@@ -1,0 +1,18 @@
+# Untuk Supabase CLI lokal (supabase start). Proyek cloud tidak memakai file ini.
+project_id = "assetmanager-web"
+
+[api]
+port = 54321
+schemas = ["public"]
+
+[db]
+port = 54322
+major_version = 15
+
+[auth]
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["http://localhost:3000/auth/callback"]
+enable_signup = true
+
+[auth.email]
+enable_confirmations = false

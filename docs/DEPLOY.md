@@ -1,0 +1,134 @@
+# Panduan setup + deploy (Fase 0)
+
+## 1. Supabase
+1. Buat proyek baru. Region: Singapore (ap-southeast-1), dekat Vercel `sin1` dan pengguna Indonesia.
+2. SQL Editor: jalankan isi `supabase/migrations/0001_init.sql`, lalu `0002_service.sql`, lalu `0003_reminders.sql`, lalu `0004_agreements.sql` (urut; atau `supabase link` + `supabase db push`).
+3. Authentication > URL Configuration:
+   - Site URL: URL produksi Vercel.
+   - Redirect URLs: `http://localhost:3000/auth/callback`, `https://<domain-vercel>/auth/callback`, dan `https://*-<tim>.vercel.app/auth/callback` untuk preview.
+4. Authentication > Providers > Email: untuk uji awal matikan "Confirm email" (atau siapkan SMTP sendiri, SMTP bawaan Supabase dibatasi laju kirimnya).
+5. Settings > API: salin Project URL dan anon key. JANGAN pakai service_role di frontend.
+6. Storage: bucket `org-files` dibuat oleh migrasi (privat). Cek ada.
+
+## 2. Lokal
+```sh
+cp .env.example .env.local
+npm ci
+npm run dev
+```
+Cek `http://localhost:3000/api/health` -> `{"ok":true,...}`.
+
+## 3. Vercel
+1. Import repo GitHub. Framework Next.js terdeteksi, `vercel.json` set region `sin1`.
+2. Environment Variables (Production + Preview): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Untuk pengingat email (Fase 2C) tambah, HANYA Production, tanpa awalan NEXT_PUBLIC_: `SUPABASE_SERVICE_ROLE_KEY` (Supabase > Settings > API), `RESEND_API_KEY`, `MAIL_FROM`, `CRON_SECRET` (string acak panjang, mis. `openssl rand -hex 32`). Lihat bagian 8.
+3. Deploy, lalu buka `/api/health`.
+
+## 4. CI (GitHub Actions)
+`.github/workflows/ci.yml`: job `web` (typecheck, uji depresiasi, build) dan job `db` (Postgres 16: stub Supabase + migrasi + smoke test). Lokal: `npm test`, `npm run typecheck`, `DATABASE_URL=... npm run test:db`.
+
+## 5. Uji manual wajib sebelum tutup Fase 0
+- [ ] Daftar user A, buat organisasi "Alfa". Daftar user B, buat "Beta". Pastikan data tidak saling terlihat.
+- [ ] A undang C (operator) dan D (viewer) lewat kode undangan; cek hak tiap peran di UI.
+- [ ] Operator: check-out dan check-in lewat `/circulation`. Viewer: tombol tulis hilang.
+- [ ] Redirect login/logout di URL Vercel produksi dan preview.
+
+## 6. Uji manual Fase 1B (lampiran + laporan)
+- [ ] Admin: unggah foto JPG besar (>3 MB) di detail aset; harus diperkecil otomatis dan tampil di grid. Klik = buka tab baru.
+- [ ] Unggah PDF, lalu tombol unduh; file harus terunduh dengan nama aslinya.
+- [ ] Unggah `.svg`/`.exe`/file ganti nama (mis. exe jadi `.jpg`): harus ditolak dengan pesan jelas.
+- [ ] Viewer/operator: tidak ada tombol unggah/hapus; buka `/files/<id>` org lain harus 404.
+- [ ] Hapus lampiran: baris hilang dan objek hilang di Storage > org-files.
+- [ ] `/reports`: buka tiap 7 laporan; saring tipe/lokasi; cek angka dengan data nyata (terlambat, garansi, nilai buku).
+- [ ] Cetak / PDF: A4 landscape, header berulang di tiap halaman, header/footer dari Pengaturan tampil.
+- [ ] CSV laporan terbuka benar di Excel (angka tetap angka, tanggal ISO).
+- [ ] `/master/picklists`: tambah nilai status baru; ganti nama; ubah urutan; sembunyikan nilai yang dipakai aset lama, buka aset itu > Ubah: nilai tampil "(disembunyikan)" dan simpan tidak mengosongkan kolom.
+- [ ] Hapus nilai yang dipakai aset: harus ditolak "Dipakai N data". Hapus nilai tak terpakai: berhasil. Nilai Sistem: tanpa tombol sembunyikan/hapus.
+- [ ] Operator/viewer: halaman terbaca, tanpa form tulis.
+
+## 7. Uji manual Fase 2B (servis)
+- [ ] Jalankan `0002_service.sql` setelah 0001 (kolom `due_on`, trigger jatuh tempo otomatis).
+- [ ] Detail aset > Tambah servis dengan jatuh tempo: muncul "Terjadwal"; "Servis berikutnya" di kartu Data terisi.
+- [ ] Jatuh tempo masa lalu: status "Terlambat", tampil di `/service`.
+- [ ] Tandai selesai + biaya + jatuh tempo berikutnya: status "Selesai", biaya tertotal, "Servis berikutnya" berpindah.
+- [ ] Check-out aset yang servisnya terlambat: berhasil, pesan memuat PERINGATAN servis terlambat.
+- [ ] Hapus entri: "Servis berikutnya" ikut dihitung ulang.
+- [ ] Laporan: Servis selesai (rentang tanggal), terjadwal, terlambat; angka biaya cocok dengan entri.
+- [ ] Operator/viewer: panel servis terbaca tanpa tombol tulis.
+
+## 8. Pengingat email (Fase 2C)
+Setup:
+1. Resend: buat akun, verifikasi domain pengirim (SPF + DKIM), buat API key. `MAIL_FROM` harus memakai domain terverifikasi, mis. `Asset Manager <noreply@domain-anda.id>`. Tanpa domain terverifikasi Resend hanya mengizinkan kirim ke email akun Anda sendiri.
+2. Jalankan `0003_reminders.sql`.
+3. Isi env di Vercel (bagian 3), redeploy. `vercel.json` sudah berisi cron `/api/cron/reminders` jam 01:00 UTC (08:00 WIB). Vercel mengirim `Authorization: Bearer $CRON_SECRET` otomatis. Paket Hobby: cron maksimal 1x/hari, cukup.
+4. `SUPABASE_SERVICE_ROLE_KEY` MELEWATI RLS. Jangan pernah diberi awalan `NEXT_PUBLIC_`, jangan di-commit.
+
+Aturan kirim:
+- Peminjam: tiap peminjam satu email berisi semua aset terlambatnya (jatuh tempo < hari ini, zona waktu org). Diulang tiap N hari (default 7). Personel tanpa email valid dilewati.
+- Staf (admin + pengelola aset): ringkasan harian (pinjaman terlambat, servis terlambat + X hari ke depan, garansi berakhir dalam Y hari). Tidak dikirim bila kosong. Maks 1 per penerima per hari.
+- Maks 300 email atau 45 detik per jalan; sisanya jalan berikutnya. Kirim gagal = tidak dicatat, dicoba lagi besok.
+
+Uji manual:
+- [ ] `/settings/reminders` (admin): status server tiga-tiganya "siap".
+- [ ] Klik "Kirim email uji ke saya": email masuk (subjek diawali [UJI]). Cek tampilan di Gmail HP.
+- [ ] Buat pinjaman terlambat untuk personel ber-email (due_date kemarin), aktifkan pengingat, panggil cron manual: `curl -H "Authorization: Bearer $CRON_SECRET" https://<domain>/api/cron/reminders` -> JSON `ok:true`, email peminjam + staf masuk. Tanpa header = 401.
+- [ ] Panggil lagi segera: `sent:0`, tidak ada email ganda. Tabel "Terkirim terakhir" terisi.
+- [ ] Matikan "Aktifkan": panggilan berikutnya tidak mengirim apa pun untuk org itu.
+- [ ] Org lain (user lain): data dan email tidak bocor lintas org.
+- [ ] Operator/viewer tidak bisa membuka `/settings/reminders`; manager hanya baca.
+
+## 9. Uji manual Fase 2D (perjanjian pinjam + kontrak servis)
+- [ ] Jalankan `0004_agreements.sql` setelah 0003.
+- [ ] `/master` > "Perjanjian dan kontrak" (admin/manager): tambah perjanjian pinjam (nama + teks), ubah, buka ulang: isi tersimpan, baris baru tetap.
+- [ ] Nama perjanjian sama (beda huruf besar) ditolak. Teks > 4096 karakter ditolak.
+- [ ] Tambah kontrak servis lengkap (nomor, deskripsi, vendor, tanggal berakhir). Nomor sama ditolak; beberapa kontrak tanpa nomor boleh.
+- [ ] Ubah aset: dropdown "Perjanjian pinjam" dan "Kontrak servis" terisi; simpan; detail aset menampilkan nama + "Lihat teks"; kontrak menampilkan lencana tanggal (merah bila lewat, kuning bila <= 30 hari).
+- [ ] Hapus perjanjian/kontrak yang dipakai aset: ditolak, pesan menyebut jumlah aset. Lepas dari aset, hapus lagi: berhasil.
+- [ ] Operator/viewer: daftar terbaca, tanpa form tambah/ubah/hapus. User org lain tidak melihat apa pun.
+
+## 10. Uji manual Fase 2H (struk check-out / check-in)
+- [ ] Jalankan `0005_receipts.sql` setelah 0004 (tambah `asset_history.due_on`, ganti fungsi `checkout_assets`).
+- [ ] Beri satu aset sebuah perjanjian pinjam (teks tidak kosong). `/circulation` > Check-out 2 aset (satu ber-perjanjian, satu tidak) ke satu personel dengan jatuh tempo. Muncul tombol "Cetak struk".
+- [ ] Struk terbuka di tab baru: header organisasi, peminjam + nomor, tanggal, petugas, tabel aset (nomor, nama, no. seri, jatuh tempo, lokasi), teks perjanjian DI ATAS kolom tanda tangan, dua kolom tanda tangan. Cetak A4 portrait: muat satu halaman, tombol tidak ikut tercetak.
+- [ ] Dua aset dengan perjanjian SAMA: teks tampil sekali. Dua perjanjian beda: tampil dua, masing-masing bernama.
+- [ ] Check-in massal aset dari dua personel berbeda: tombol struk membuka dua struk (satu per personel, tiap struk satu halaman). Struk check-in tanpa jatuh tempo dan tanpa teks perjanjian.
+- [ ] Detail aset > Riwayat: entri Check-out/Check-in punya tautan "Struk" (cetak ulang). Jatuh tempo pada struk lama tetap sama walau aset sudah dikembalikan.
+- [ ] Struk check-out yang dibuat SEBELUM migrasi 0005: kolom jatuh tempo tampil "-" (wajar).
+- [ ] URL struk dengan `at` ngawur atau `k` salah: 404. User org lain membuka URL struk org A: 404 (RLS).
+- [ ] Viewer tidak ada tombol check-out, jadi tidak ada struk baru; boleh membuka URL struk.
+
+## 11. Uji manual Fase 2E (field kustom)
+- [ ] Jalankan `0006_custom_fields.sql` setelah 0005.
+- [ ] `/master/fields` (admin/manager): pilih tipe, tambah field jenis Teks, Angka, Tanggal, Ya/Tidak, Daftar pilihan (pilihan satu per baris). Satu dibuat "Wajib".
+- [ ] Nama sama (beda huruf besar) di tipe yang sama ditolak. Daftar pilihan kosong ditolak. Field ke-31 di satu tipe ditolak.
+- [ ] Field di tipe induk muncul di tipe anak sebagai "Diwarisi" (hanya baca) dan ikut tampil di form aset tipe anak.
+- [ ] `/assets/new`: bagian "Data kustom" muncul setelah tipe dipilih dan berganti saat tipe diganti; tanpa tipe tidak ada bagian itu. Field wajib kosong -> pesan error, aset tidak tersimpan. Angka `1.500,5` dan `1500.5` sama-sama diterima.
+- [ ] Simpan, buka detail: kartu "Data kustom" memuat nilai (Ya/Tidak, tanggal dd/mm/yyyy, angka id-ID). Buka Ubah: nilai terisi lagi.
+- [ ] Ganti tipe aset ke tipe lain lalu balik: nilai field tipe awal tidak hilang. Field tipe lain tidak ikut tersimpan.
+- [ ] Hapus field: hilang dari form dan detail. Hapus tipe: field ikut terhapus.
+- [ ] Operator/viewer: tidak bisa membuka form tambah/ubah field (tampil baca saja). User org lain tidak melihat field.
+
+## 12. Uji manual Fase 2F (kolom daftar aset per user)
+- [ ] Jalankan `0007_grid_views.sql` setelah 0006.
+- [ ] `/assets` > "Kolom tabel": tampilan awal = Nomor, Nama, Tipe, Lokasi, Status, Dipegang. Centang Merek dan Harga beli, beri urutan angka, simpan: tabel memakai kolom + urutan itu. Pesan "Kolom disimpan."
+- [ ] Kolom Nama tidak bisa dimatikan (centang terkunci). Mencentang semua lalu simpan: semua tampil, tabel bisa digeser ke samping.
+- [ ] Buat field kustom (2E), buka "Kolom tabel": muncul "<nama> (kustom)". Centang, simpan: kolom menampilkan nilai (Ya/Tidak, tanggal dd/mm/yyyy, angka id-ID). Hapus field itu: kolom hilang sendiri, tidak error.
+- [ ] Klik judul kolom berpanah (Nomor, Nama, Merek, Harga beli, ...): urut naik, klik lagi: turun. Filter (cari, tipe, lokasi, status) dan halaman tetap terbawa. Kolom Tipe/Lokasi/Status/kustom tidak bisa diurut (judul bukan tautan).
+- [ ] Pindah ke halaman 2: urutan tetap. Kolom yang dimatikan tidak bisa dipaksa lewat URL (`?sort=brand` saat Merek tidak tampil -> urut nomor).
+- [ ] "Kembalikan standar": kembali ke 6 kolom awal.
+- [ ] Dua user di organisasi sama: pilihan kolom tidak saling mengganggu. Ganti organisasi: tampilan terpisah (default lagi).
+- [ ] Viewer/operator boleh mengatur kolom sendiri.
+
+## 13. Uji manual Fase 2G (scan barcode kamera)
+Tanpa migrasi baru. Wajib HTTPS (Vercel otomatis) atau `localhost`; di HTTP biasa kamera diblokir browser.
+- [ ] HP (Chrome Android dan Safari iOS): `/circulation` > tombol "Scan kamera". Browser minta izin kamera; setelah diizinkan kamera belakang menyala.
+- [ ] Arahkan ke stiker label hasil cetak 1B (Code 128): nomor masuk textarea, bunyi bip + getar, daftar "+ nomor" tampil. Kamera tetap menyala; scan stiker kedua: ikut ditambahkan.
+- [ ] Scan stiker yang sama terus-menerus: tidak ada baris ganda (jeda 1,5 dtk; nomor yang sudah ada diberi pesan "sudah ada di daftar").
+- [ ] Tekan "Selesai" / Esc / tombol X: kamera mati (lampu kamera padam). Buka lagi: jalan normal.
+- [ ] Tolak izin kamera: pesan jelas, halaman tidak rusak, input manual tetap bisa dipakai.
+- [ ] `/audit`: sama seperti check-out; lalu "Catat audit" memproses semua nomor hasil scan.
+- [ ] Header (ikon scan di samping kolom cari): scan satu stiker aset -> langsung buka detail aset itu. Scan QR/barcode asing -> halaman pencarian "tidak ada hasil".
+- [ ] `/assets/new`: "Scan nomor dari stiker" mengisi kolom Nomor aset lalu menutup kamera.
+- [ ] Label kecil (65/lembar): coba dari jarak dekat (~10-15 cm); barcode sangat rapat sulit dibaca kamera HP, itu batas fisik label.
+- [ ] Layar kecil 320/375 px: modal muat, tombol Selesai terlihat.
+- [ ] Viewer: tombol scan di audit tersembunyi; check-out/in sudah menampilkan pesan peran (tanpa form).
+
