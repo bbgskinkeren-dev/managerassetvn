@@ -1,0 +1,37 @@
+{
+  "name": "assetmanager-web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types tests/depreciation.test.ts && node --experimental-strip-types tests/csv.test.ts && node --experimental-strip-types tests/import.test.ts && node --experimental-strip-types tests/label.test.ts && node --experimental-strip-types tests/attach.test.ts && node --experimental-strip-types tests/reports.test.ts && node --experimental-strip-types tests/picklists.test.ts && node --experimental-strip-types tests/service.test.ts && node --experimental-strip-types tests/reminders.test.ts && node --experimental-strip-types tests/reminderRun.test.ts && node --experimental-strip-types tests/agreements.test.ts && node --experimental-strip-types tests/receipt.test.ts && node --experimental-strip-types tests/customFields.test.ts && node --experimental-strip-types tests/gridColumns.test.ts && node --experimental-strip-types tests/scan.test.ts",
+    "test:db": "bash supabase/tests/run.sh"
+  },
+  "dependencies": {
+    "@supabase/ssr": "^0.5.2",
+    "@supabase/supabase-js": "^2.46.1",
+    "@zxing/browser": "^0.1.5",
+    "@zxing/library": "^0.21.3",
+    "bwip-js": "^4.11.4",
+    "lucide-react": "^0.462.0",
+    "next": "^15.1.0",
+    "pdf-lib": "^1.17.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.16",
+    "typescript": "^5.7.2"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
