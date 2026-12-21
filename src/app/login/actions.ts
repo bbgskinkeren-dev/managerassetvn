@@ -1,5 +1,5 @@
 "use server";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { fail, done } from "@/lib/go";
@@ -8,6 +8,7 @@ export async function signIn(fd: FormData) {
   const s = await createClient();
   const { error } = await s.auth.signInWithPassword({ email: String(fd.get("email")).trim(), password: String(fd.get("password")) });
   if (error) fail("/login", "Email atau kata sandi salah.");
+  (await cookies()).delete("org_id"); // login baru: pilih perusahaan lagi
   redirect("/");
 }
 

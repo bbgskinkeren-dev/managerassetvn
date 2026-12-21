@@ -890,3 +890,15 @@ Keputusan pengguna: orang umum hanya lihat data + status servis (tanpa lapor ker
 - Permintaan: tombol aksi di tabel `/assets` (sebelumnya harus klik nama).
 - Tombol ikon: Lihat, Ubah (admin/manager), Check-out/in (selain viewer), Cetak label. Aset dilepas: hanya Lihat + Label. Hapus tetap di halaman detail (hindari salah klik).
 - File: `src/app/(app)/assets/page.tsx`. Uji: tsc, build, npm test lulus; tampilan belum dicek di app asli.
+
+## Diskusi: multi perusahaan
+- Pengguna tanya cara kerja banyak perusahaan (PRD: 1 perusahaan = 1 organisasi, data terpisah org_id + RLS, peran per organisasi).
+- Sudah ada: buat organisasi/gabung kode di /onboarding, undang di /settings (kode dikirim manual), pindah via dropdown + Ganti di header (muncul bila > 1).
+- Celah: setelah punya 1 organisasi tidak ada tombol ke /onboarding. Usul (belum dikerjakan): menu profil "Tambah / gabung perusahaan".
+
+# Update 32: kartu pilih perusahaan - 2026-12-21 (selesai kode)
+- Permintaan: setelah login, bila perusahaan > 1, tampil kartu pilih dulu; bila 1 langsung masuk.
+- `/pilih` (baru): kartu nama + peran; admin dapat kartu "Tambah / gabung perusahaan". Menu profil: "Perusahaan" (admin atau > 1) supaya admin dengan 1 perusahaan bisa menambah.
+- Pilihan dihapus saat login/keluar. Dropdown + Ganti di header tetap. Tanpa migration.
+- File: `src/app/pilih/page.tsx`, `lib/ctx.ts`, `actions.ts`, `login/actions.ts`, `ProfileMenu.tsx`, `Shell.tsx`, `onboarding/page.tsx`.
+- Uji: tsc, build, npm test lulus. BELUM dicek di app asli (butuh Supabase).

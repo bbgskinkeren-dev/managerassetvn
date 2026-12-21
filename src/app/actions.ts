@@ -8,6 +8,7 @@ import { THEME_COOKIE, normalizeTheme } from "@/lib/theme";
 export async function signOut() {
   const s = await createClient();
   await s.auth.signOut();
+  (await cookies()).delete("org_id");
   redirect("/login");
 }
 

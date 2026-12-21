@@ -13,6 +13,8 @@ export async function getCtx() {
   const orgs: OrgRef[] = (rows ?? []).flatMap((r: any) => r.organizations ? [{ id: r.organizations.id, name: r.organizations.name, role: r.role }] : []);
   if (orgs.length === 0) redirect("/onboarding");
   const wanted = (await cookies()).get("org_id")?.value;
+  // lebih dari satu perusahaan dan belum memilih (login baru / pilihan tidak berlaku): tampilkan kartu
+  if (orgs.length > 1 && !orgs.some((o) => o.id === wanted)) redirect("/pilih");
   const org = orgs.find((o) => o.id === wanted) ?? orgs[0];
   const can = {
     write: org.role === "admin" || org.role === "manager",   // CRUD data

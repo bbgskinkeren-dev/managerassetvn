@@ -1,12 +1,13 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { LogOut, Sun, Moon, Monitor } from "lucide-react";
+import { Building2, LogOut, Sun, Moon, Monitor } from "lucide-react";
+import Link from "next/link";
 import { THEMES, THEME_LABEL, type Theme } from "@/lib/theme";
 
 const THEME_ICON = { light: Sun, dark: Moon, system: Monitor } as const;
 
 // Satu tombol bulat (inisial). Klik: kartu berisi email, peran, organisasi, dan tombol Keluar.
-export default function ProfileMenu({ email, role, orgName, signOutAction, theme, setThemeAction }: { email: string; role: string; orgName: string; signOutAction: () => void | Promise<void>; theme: Theme; setThemeAction: (fd: FormData) => void | Promise<void> }) {
+export default function ProfileMenu({ email, role, orgName, signOutAction, theme, setThemeAction, canPick }: { canPick: boolean; email: string; role: string; orgName: string; signOutAction: () => void | Promise<void>; theme: Theme; setThemeAction: (fd: FormData) => void | Promise<void> }) {
   const [open, setOpen] = useState(false); const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -34,6 +35,9 @@ export default function ProfileMenu({ email, role, orgName, signOutAction, theme
                 </button>); })}
             </div>
           </form>
+          {canPick && (
+            <Link href="/pilih" role="menuitem" className="w-full h-10 rounded-xl bg-brand-shell hover:bg-slate-200 text-sm font-bold flex items-center justify-center gap-2"><Building2 className="w-4 h-4" /> Perusahaan</Link>
+          )}
           <form action={signOutAction}>
             <button role="menuitem" className="w-full h-10 rounded-xl bg-brand-shell hover:bg-slate-200 text-sm font-bold flex items-center justify-center gap-2"><LogOut className="w-4 h-4" /> Keluar</button>
           </form>

@@ -27,11 +27,13 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
   const s = await createClient();
   const { data: { user } } = await s.auth.getUser();
   if (!user) redirect("/login");
+  const { count } = await s.from("org_members").select("org_id", { count: "exact", head: true }).eq("user_id", user.id);
   return (
     <div className="min-h-screen flex items-center justify-center p-4">
       <div className="w-full max-w-[760px] bg-brand-shell rounded-shell p-6 shadow-shell border border-white/60">
         <h1 className="text-2xl font-extrabold">Mulai</h1>
         <p className="text-sm text-brand-muted mb-5">Buat organisasi baru, atau gabung lewat undangan.</p>
+        {!!count && <a href="/pilih" className="btn-ghost mb-4">Kembali</a>}
         <Flash sp={sp} />
         <div className="grid md:grid-cols-2 gap-5">
           <form action={createOrg} className="card space-y-3">

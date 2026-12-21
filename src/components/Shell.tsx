@@ -45,7 +45,7 @@ export default function Shell({ org, orgs, email, theme, children }: { org: OrgR
                 <button className="btn-ghost ml-1">Ganti</button>
               </form>
             )}
-            <ProfileMenu email={email} role={ROLE_LABEL[org.role]} orgName={org.name} signOutAction={signOut} theme={theme} setThemeAction={setTheme} />
+            <ProfileMenu canPick={orgs.length > 1 || org.role === "admin"} email={email} role={ROLE_LABEL[org.role]} orgName={org.name} signOutAction={signOut} theme={theme} setThemeAction={setTheme} />
           </div>
         </header>
         <main className="animate-slideUp">{children}</main>
