@@ -1,3 +1,4 @@
+import DateField from "@/components/DateField";
 import { treeSelect } from "@/lib/treeLoad";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -37,8 +38,8 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
         <div className="w-44"><Field label="Yang sudah habis"><Select name="expired" options={[{ id: "1", label: "Tampilkan" }, { id: "0", label: "Sembunyikan" }]} value={p.expired ? "1" : "0"} empty="-" /></Field></div></>}
       {kind === "audit" && <div className="w-48"><Field label="Belum diaudit > (hari)" hint="Kosong = semua"><input name="late" type="number" min={0} max={3650} defaultValue={p.late ?? ""} className="input" /></Field></div>}
       {(kind === "history" || kind === "service_done" || kind === "disposals") && <>
-        <div className="w-40"><Field label="Dari"><input name="from" type="date" defaultValue={p.from} className="input" /></Field></div>
-        <div className="w-40"><Field label="Sampai"><input name="to" type="date" defaultValue={p.to} className="input" /></Field></div>
+        <div className="w-40"><Field label="Dari"><DateField name="from" defaultValue={p.from} /></Field></div>
+        <div className="w-40"><Field label="Sampai"><DateField name="to" defaultValue={p.to} /></Field></div>
         {kind === "history" && <div className="w-44"><Field label="Jenis"><Select name="entry" options={Object.entries(ENTRY_LABEL).map(([id, label]) => ({ id, label }))} value={p.entry} empty="Semua jenis" /></Field></div>}</>}
       <button className="btn-lime">Terapkan</button>
       <Link href={`/reports/${kind}`} className="btn-ghost">Reset</Link>

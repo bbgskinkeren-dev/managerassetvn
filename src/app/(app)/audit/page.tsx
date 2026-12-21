@@ -1,3 +1,4 @@
+import DateField from "@/components/DateField";
 import { redirect } from "next/navigation";
 import { getCtx } from "@/lib/ctx";
 import { hariIni, lines, str, tgl, tambahHari } from "@/lib/format";
@@ -27,7 +28,7 @@ export default async function Audit({ searchParams }: { searchParams: Promise<{ 
       <form action={runAudit} className="card lg:col-span-5 space-y-3">
         <Field label="Nomor aset (satu per baris)"><textarea id="nomor" name="nomor" rows={8} required className="input font-mono" disabled={!can.circulate} /></Field>
         {can.circulate && <ScanButton mode="append" target="nomor" />}
-        <div className="grid grid-cols-2 gap-3"><Field label="Tanggal audit"><input type="date" name="tanggal" defaultValue={hariIni()} className="input" /></Field><Field label="Catatan"><input name="notes" className="input" /></Field></div>
+        <div className="grid grid-cols-2 gap-3"><Field label="Tanggal audit"><DateField name="tanggal" defaultValue={hariIni()} /></Field><Field label="Catatan"><input name="notes" className="input" /></Field></div>
         <button className="btn-lime" disabled={!can.circulate}>Catat audit</button>
       </form>
       <section className="card lg:col-span-7"><div className="flex items-center justify-between mb-2"><h2 className="font-bold">Audit terlambat</h2>

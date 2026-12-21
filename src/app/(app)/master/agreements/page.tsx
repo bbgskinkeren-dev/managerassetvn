@@ -1,3 +1,4 @@
+import DateField from "@/components/DateField";
 import Link from "next/link";
 import { Trash2 } from "lucide-react";
 import { revalidatePath } from "next/cache";
@@ -80,7 +81,7 @@ export default async function Agreements({ searchParams }: { searchParams: Promi
   const SvcFields = ({ r }: { r?: any }) => (<>
     <div className="grid sm:grid-cols-2 gap-2">
       <Field label="Nomor kontrak"><input name="agreement_number" defaultValue={r?.agreement_number ?? ""} maxLength={60} className="input" /></Field>
-      <Field label="Berakhir"><input type="date" name="expires_on" defaultValue={r?.expires_on ?? ""} className="input" /></Field>
+      <Field label="Berakhir"><DateField name="expires_on" defaultValue={r?.expires_on ?? ""} /></Field>
     </div>
     <Field label="Deskripsi"><input name="description" defaultValue={r?.description ?? ""} maxLength={500} className="input" /></Field>
     <Field label="Vendor"><Select name="vendor_id" options={vopts} value={r?.vendor_id} /></Field>

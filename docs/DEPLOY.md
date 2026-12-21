@@ -183,3 +183,20 @@ Env: `SUPABASE_SERVICE_ROLE_KEY` dan `CRON_SECRET` (sudah ada dari 2C). Tanpa en
 - [ ] Dropdown tipe/lokasi di form aset, filter aset, label, laporan, check-out, grup di form personel: urut pohon, anak menjorok dengan tanda "-".
 - [ ] Lokasi: ubah barcode lewat Ubah, tampil di baris. Barcode dobel ditolak.
 - [ ] Viewer/operator: daftar tampil, tanpa tombol Ubah/Tambah.
+
+## 18. Uji manual: log sistem + tema tampilan
+- [ ] Jalankan `0012_system_log.sql` setelah 0011. `npm run test:db` harus `ERROR diharapkan=126, didapat=126`.
+- [ ] Admin: `/settings` > tombol "Log sistem" (`/settings/log`). Manager/operator/viewer tidak melihat tombol; buka URL langsung = dialihkan ke `/settings`.
+- [ ] Buat aset baru: baris "Aset dibuat" muncul (nomor + nama, pengguna = nama/email, mesin = mis. "Chrome | Windows"; arahkan kursor ke mesin untuk User-Agent penuh). Kolom mesin kosong ("-") berarti header tak sampai ke DB: catat saja, bukan galat.
+- [ ] Ubah catatan aset: "Aset diubah" dengan nama kolom di kurung siku, mis. `[notes]`. Simpan tanpa mengubah apa pun: tidak ada baris baru.
+- [ ] Check-out, check-in, audit, servis: TIDAK menambah baris log (sudah di riwayat aset). Hapus aset: "Aset dihapus". Lepas aset: "Aset dilepas".
+- [ ] Ubah peran anggota, undang email, terima undangan, keluarkan anggota: baris `Anggota ...` / `Undangan ...`. Ubah tahun fiskal/prefix: "Pengaturan diubah".
+- [ ] Impor CSV 10 aset: 10 baris "Aset dibuat" (disengaja, satu per baris). Pakai "Hapus log lama" bila terlalu ramai.
+- [ ] Filter jenis, cari (nomor aset / nama pengguna), rentang tanggal (hari WIB), halaman 2 (50 baris per halaman) bekerja bersama.
+- [ ] "Hapus log lama": isi 10 ditolak; isi 90 menghapus yang lebih tua dari 90 hari; baris "Log dihapus permanen" tercatat.
+- [ ] Aksi dari cron/API (mis. pengingat) tampil dengan pengguna "Sistem".
+- [ ] Tema: klik ikon profil > Tema: Terang / Gelap / Sistem. Pilihan bertahan setelah muat ulang dan pindah halaman; bertahan per browser (cookie), bukan per akun.
+- [ ] Mode Gelap, cek satu per satu: beranda, daftar aset, form aset, detail aset, personel, vendor, check-out/in, audit, depresiasi, servis, laporan (layar), label, master, pengaturan, log, modal scan kamera, menu profil. Cari teks yang tak terbaca (gelap di atas gelap) atau kotak putih yang tertinggal; catat halamannya.
+- [ ] Mode Gelap: `/print/...` (cetak laporan), `/receipt`, `/login` tetap terang (sengaja). Logo perusahaan di `/settings` tetap di atas latar putih.
+- [ ] Mode Sistem: ganti mode gelap/terang di OS tanpa muat ulang: tampilan ikut berubah. Muat ulang dengan OS gelap: tidak ada kedip terang sesaat.
+- [ ] HP (lebar 360-420 px): menu profil tidak terpotong, tiga tombol tema muat.

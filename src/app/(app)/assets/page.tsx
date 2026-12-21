@@ -1,3 +1,4 @@
+import Dropdown from "@/components/Dropdown";
 import { treeSelect } from "@/lib/treeLoad";
 import Link from "next/link";
 import { Plus, Search, Download, Upload } from "lucide-react";
@@ -61,7 +62,7 @@ export default async function Assets({ searchParams }: { searchParams: Promise<{
         <div className="relative"><Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" /><input name="q" defaultValue={sp.q} placeholder="Cari nama, nomor, seri, merek..." className="input pl-9" /></div>
         <Select name="type" empty="Semua tipe" value={sp.type} options={(ft.data ?? []).map((x: any) => ({ id: x.id, label: x.name }))} />
         <Select name="loc" empty="Semua lokasi" value={sp.loc} options={(fl.data ?? []).map((x: any) => ({ id: x.id, label: x.name }))} />
-        <select name="f" defaultValue={sp.f ?? ""} className="input"><option value="">Aktif</option><option value="out">Dipinjam</option><option value="overdue">Terlambat</option><option value="disposed">Dilepas</option></select>
+        <Dropdown name="f" defaultValue={sp.f ?? ""} className="input"><option value="">Aktif</option><option value="out">Dipinjam</option><option value="overdue">Terlambat</option><option value="disposed">Dilepas</option></Dropdown>
         <button className="btn-navy">Terapkan</button>
       </form>
       <ColumnsPanel keys={keys} custom={cu.fields} back={base} />

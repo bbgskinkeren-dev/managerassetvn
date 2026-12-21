@@ -1,3 +1,4 @@
+import DateField from "@/components/DateField";
 import { Field, Select } from "@/components/ui";
 import CustomInputs, { type CIn } from "@/components/CustomInputs";
 import ScanButton from "@/components/ScanButton";
@@ -39,9 +40,9 @@ export default function AssetForm({ action, opts, a, submit, custom = [] }: { ac
           <Field label="Nilai pasar (Rp)"><input name="market_value" inputMode="decimal" defaultValue={v("market_value")} className="input" /></Field>
           <Field label="Nilai sisa (Rp)"><input name="scrap_value" inputMode="decimal" defaultValue={v("scrap_value")} className="input" /></Field>
           <Field label="Masa manfaat (tahun)"><input name="recovery_period_years" inputMode="decimal" defaultValue={v("recovery_period_years")} className="input" /></Field>
-          <Field label="Tgl beli"><input type="date" name="purchased_on" defaultValue={v("purchased_on")} className="input" /></Field>
-          <Field label="Tgl mulai pakai"><input type="date" name="in_service_on" defaultValue={v("in_service_on")} className="input" /></Field>
-          <Field label="Akhir garansi"><input type="date" name="warranty_ends_on" defaultValue={v("warranty_ends_on")} className="input" /></Field>
+          <Field label="Tgl beli"><DateField name="purchased_on" defaultValue={v("purchased_on")} /></Field>
+          <Field label="Tgl mulai pakai"><DateField name="in_service_on" defaultValue={v("in_service_on")} /></Field>
+          <Field label="Akhir garansi"><DateField name="warranty_ends_on" defaultValue={v("warranty_ends_on")} /></Field>
         </div>
         <Field label="Metode depresiasi"><Select name="depreciation_method_id" options={opts.methods} value={a?.depreciation_method_id} /></Field>
         <div className="grid sm:grid-cols-2 gap-3 border-t border-slate-100 pt-3">

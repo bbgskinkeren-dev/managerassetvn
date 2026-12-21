@@ -1,4 +1,5 @@
 "use client";
+import Dropdown from "@/components/Dropdown";
 import { useEffect, useRef, useState } from "react";
 import { PRESETS, presetById, perPage, plan } from "@/lib/labelLayout";
 
@@ -41,12 +42,12 @@ export default function LabelForm({ types, locations, init }: { types: Opt[]; lo
             ))}
           </div>
           {source === "nums" && <textarea name="nums" rows={5} defaultValue={init.nums} placeholder={"AST-00001\nAST-00002\n(tempel atau scan, satu per baris)"} className="input font-mono text-xs" />}
-          {source === "type" && <select name="type" defaultValue={init.type} className="input"><option value="">Pilih tipe (termasuk turunannya)</option>{types.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select>}
-          {source === "loc" && <select name="loc" defaultValue={init.loc} className="input"><option value="">Pilih lokasi (termasuk turunannya)</option>{locations.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select>}
+          {source === "type" && <Dropdown name="type" defaultValue={init.type} className="input"><option value="">Pilih tipe (termasuk turunannya)</option>{types.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</Dropdown>}
+          {source === "loc" && <Dropdown name="loc" defaultValue={init.loc} className="input"><option value="">Pilih lokasi (termasuk turunannya)</option>{locations.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</Dropdown>}
         </fieldset>
 
         <label className="block"><span className="label">Kertas label A4</span>
-          <select name="preset" value={preset} onChange={(e) => { setPreset(e.target.value); setStart(1); }} className="input">{PRESETS.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
+          <Dropdown name="preset" value={preset} onChange={(e) => { setPreset(e.target.value); setStart(1); }} className="input">{PRESETS.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Dropdown>
         </label>
         <div className="grid grid-cols-2 gap-3">
           <label className="block"><span className="label">Mulai dari posisi</span><input name="start" type="number" min={1} max={per} value={start} onChange={(e) => setStart(Number(e.target.value))} className="input" />

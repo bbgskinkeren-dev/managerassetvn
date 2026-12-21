@@ -1,3 +1,4 @@
+import Dropdown from "@/components/Dropdown";
 import type { ReactNode } from "react";
 
 export function Flash({ sp }: { sp: { err?: string; ok?: string } }) {
@@ -34,10 +35,10 @@ export function Field({ label, children, hint }: { label: string; children: Reac
 
 export function Select({ name, options, value, empty = "-", required }: { name: string; options: { id: string; label: string }[]; value?: string | null; empty?: string; required?: boolean }) {
   return (
-    <select name={name} defaultValue={value ?? ""} required={required} className="input">
+    <Dropdown name={name} defaultValue={value ?? ""} required={required} className="input">
       <option value="">{empty}</option>
       {options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
-    </select>
+    </Dropdown>
   );
 }
 

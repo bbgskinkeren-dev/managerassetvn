@@ -746,3 +746,115 @@ Pengguna: Fase 0 sudah (uji E2E dianggap lulus); kerjakan logo + tipe/lokasi ber
 
 ## Berikutnya
 Sisa PRD: tema tampilan, log sistem (halaman), backup/ekspor penuh, seed `label_templates`, mode Update impor, kolom perjanjian di CSV, field kustom di CSV/laporan, kontrak servis berakhir -> email, edit entri servis. Pertanyaan terbuka PRD 10 (nama produk, model bisnis, jumlah, format nomor aset).
+
+
+---
+
+# Update 26: cocokkan PRD vs kode web (audit baca-saja) - 2026-12-21
+Tidak ada kode diubah. Dasar: zip `assetmanager-web (11)`, grep kode + baca PRD penuh.
+
+## Dikonfirmasi belum ada (3 butir pengguna)
+- PRD 4.16 tema tampilan: tidak ada (tak ada toggle tema, tak ada `dark:`/`prefers-color-scheme`).
+- PRD 4.16 log sistem: tabel `system_log` ada di 0001 tapi TIDAK PERNAH ditulis (tak ada insert) dan tak ada halaman. `/audit` = stocktake, bukan log sistem.
+- PRD 4.16 backup/ekspor penuh: hanya `/export/[kind]` untuk `assets`, `personnel`, `vendors` (CSV, ikut filter). Tak ada ekspor penuh per organisasi (servis, riwayat, perjanjian, field kustom, lampiran).
+- Seed `label_templates`: tabel kosong, preset A4 di kode (`labelLayout.ts`). Tak ada UI template label kustom / roll (Dymo). PRD 9.1 masih tulis "ditunda ke Fase 1" padahal label sudah jadi: PRD perlu direvisi.
+
+## Belum ada di web, ditemukan tambahan
+Pengaturan/admin (4.16):
+- Status default check-out/check-in: kolom ada, check-out RPC pakai default, TIDAK ada UI di `/settings`; check-in RPC tidak memakai `default_checkin_status_id` sama sekali.
+- Zona waktu tak bisa diubah dari UI (default Asia/Jakarta).
+Aset (4.1):
+- Form aset tak punya Aset Induk (`parent_asset_id`), Pemilik (`owner_personnel_id`/`owner_group_id`); hanya ada di DB + API.
+- Tipe aset: `default_account_code` dan `default_barcode_prefix` ada di DB, tak ada di `/master`.
+- Ketik nilai baru di Tipe/Lokasi/Vendor langsung membuat nilai: tidak ada (dropdown biasa).
+- Hapus = soft delete tapi tanpa halaman pulihkan.
+Personel (4.2):
+- Tab Riwayat personel tidak ada (hanya "Aset dipegang").
+- Check-out massal dari halaman personel tidak ada (tombol hanya ke `/circulation?tab=in`).
+- Cetak barcode lencana personel tidak ada.
+- Filter Aktif/Nonaktif/Semua di daftar personel tidak ada.
+- `cost_center` grup personel tak ada UI.
+Impor (4.10):
+- Mode Update (timpa), pemisah/qualifier bebas, nilai picklist baru dibuat otomatis: tidak ada.
+Laporan (4.15), `KINDS` hanya 11: assets, loaned, overdue, warranty, audit, history, finance, disposals, service_done/planned/overdue.
+- Tidak ada laporan: Daftar Personel, Daftar Vendor, Daftar Aset + Keuangan (per aset), Audit Terlambat/Akan Datang terpisah (cek: ada param `late` di laporan audit), Label barcode sebagai laporan. Jadwal depresiasi = halaman `/depreciation` (ada).
+Peran/lain:
+- MFA (PRD 7), `recent_values` (opsional), `next-intl`/i18n (teks Indonesia ditulis langsung, belum siap multi-bahasa), super admin platform + paket langganan (PRD 2, opsional Fase 3): tidak ada.
+Sudah tercatat di update lama, masih berlaku: lampiran per entri servis, edit entri servis, kontrak servis berakhir -> email/laporan, field kustom di CSV/laporan, kolom perjanjian di CSV, grid kolom untuk personel/vendor, pelepasan massal, hitungan dilepas di dashboard, rate limit + API tulis.
+
+## Sudah ada (cocok PRD)
+Impor/ekspor CSV + template, pencarian global, label A4, laporan inti + cetak, lampiran, picklist UI, depresiasi 5 metode, servis, pengingat email, perjanjian pinjam/kontrak servis, struk, field kustom, kolom per user, scan kamera, disposal, template impor, API + webhook, logo, master bertingkat, peringatan servis terlambat saat check-out, paging server-side aset/personel/vendor.
+
+## PRD kadaluarsa (perlu revisi dokumen)
+- 9.1: "Uji E2E belum" dan "Seed label_templates ditunda ke Fase 1": Fase 0 dianggap lulus pengguna (update 25), label sudah jadi.
+- Banyak "belum diuji ke Supabase sungguhan" di 3.2/3.3: perlu dicek ulang setelah E2E.
+- Pertanyaan terbuka bagian 10 (nama produk, model bisnis, jumlah, format nomor aset) belum dijawab.
+
+## Usulan urutan (belum diputuskan)
+1. Log sistem (tulis dari RPC/aksi + halaman admin) + tema.
+2. Ekspor penuh organisasi (zip CSV semua tabel).
+3. UI status default check-out/in + pakai di check-in RPC.
+4. Aset induk + pemilik di form aset; default tipe (kode akun, prefix).
+5. Personel: riwayat, filter status, check-out massal, barcode lencana.
+6. Laporan Daftar Personel/Vendor/Aset+Keuangan.
+7. Mode Update impor.
+
+
+---
+
+# Update 27: log sistem + tema tampilan - 2026-12-21 (selesai kode)
+Pengguna: "gas" ke usulan urutan 1 (Update 26). PRD 4.16 dua butir pertama.
+
+## Log sistem
+- `supabase/migrations/0012_system_log.sql` (JALANKAN setelah 0011): kolom `client` (User-Agent dari header PostgREST = "mesin") + `ref_id`; fungsi `log_event`; pemicu `tg_system_log` (aset, personel, vendor, tipe, lokasi, grup personel, perjanjian pinjam, kontrak servis), `tg_system_log_member`, `_invite`, `_settings`; RPC `purge_system_log(org, hari)` (admin, minimal 30 hari, penghapusan tercatat).
+- Ditulis pemicu DB (SECURITY DEFINER) = tidak bisa dilewati app; klien tetap tak boleh insert/update/delete. Pelaku = `auth.uid()` (nama profil atau email); tanpa pelaku (cron/service_role) tampil "Sistem".
+- Jenis: `asset.create/update/delete/restore/dispose/reinstate/purge` (sama untuk personnel, vendor, type, location, group, loan_agreement, service_agreement), `member.add/role/remove`, `invite.create/accept`, `settings.update`, `log.purge`. Nilai ubah data = nomor + nama + `[kolom yang berubah]` (tanpa isi lama/baru, hindari data pribadi di log).
+- Sengaja tidak dicatat: hanya `updated_at` berubah; check-out/in, audit, servis di aset (sudah di `asset_history`); seed saat organisasi dibuat; cascade hapus organisasi (dijaga: org + anggota harus ada).
+- Halaman `/settings/log` (admin; lainnya dialihkan): filter jenis (6 kelompok), cari nilai/pengguna, rentang tanggal (hari WIB), 50 per halaman, "mesin" diringkas ("Chrome | Windows"), form "Hapus log lama". Tombol di `/settings`.
+- `src/lib/systemLog.ts` (murni): `logLabel`, `LOG_GROUPS`, `groupFilter`, `dayBound`, `parseClient`.
+
+## Tema tampilan
+- Terang / Gelap / Ikuti sistem, di menu profil (ikon bulat). Cookie `theme` (per browser, bukan per akun; default terang). Server action `setTheme` (`src/app/actions.ts`) + `revalidatePath`.
+- `#theme-root` di Shell; kelas `theme-dark` dari cookie (gelap) atau `ThemeSync` (klien; mode sistem ikut perubahan OS) + skrip kecil sebelum cat pertama (tanpa kedip). Gelap hanya di dalam Shell: `/print`, `/receipt`, `/login`, `/onboarding` tetap terang. Logo perusahaan tetap di latar putih (`logo-paper`).
+- Cara: blok `.theme-dark ...` di akhir `globals.css` menimpa kelas yang dipakai (bukan variabel Tailwind). Konsekuensi: kelas warna BARU di komponen perlu padanan gelap di blok itu.
+- `src/lib/theme.ts` (murni): `normalizeTheme`, `isDarkNow`.
+
+## Bug / catatan saat uji
+- Asersi uji pengaturan awalnya salah (`bool_and` atas semua baris `settings.update`, termasuk yang lebih awal); diganti hitung baris yang memuat `report_footer`.
+- Dua `.or()` berantai di halaman log (filter jenis + cari) mengandalkan PostgREST menggabung param `or` berulang dengan AND: belum dicoba ke Supabase sungguhan.
+
+## Status uji (sandbox)
+- DB Postgres 16: smoke 9o (14 asersi baru, 4 "harus gagal") + `sisa log sistem org A (0)`; `ERROR diharapkan=126, didapat=126` (dulu 122).
+- `npm test` lulus (25 file, + `systemLog.test.ts`, `theme.test.ts`), `tsc` bersih, `next build` sukses (+ `/settings/log`), CSS gelap ada di build.
+- BELUM: tampilan gelap di browser nyata (semua halaman; kontras), skrip anti-kedip mode sistem, ikon profil di HP, `/settings/log` ke Supabase sungguhan (header `request.headers` terisi? PostgREST `.or` ganda), impor massal membanjiri log (disengaja, 1 baris per aset). Daftar uji: `docs/DEPLOY.md` bagian 18.
+
+## Batasan / belum
+- Tema per browser (cookie), belum per akun/organisasi. Warna gelap ditulis tangan, belum ada tema kustom.
+- Log tak punya ekspor CSV; login/logout tidak dicatat (tabel `auth` Supabase punya log sendiri); perubahan picklist, label, field kustom, grid, API key, webhook, impor template belum dicatat.
+- Log tak punya retensi otomatis (hanya tombol hapus manual admin).
+
+## Berikutnya
+Usulan Update 26: (2) ekspor penuh organisasi, (3) UI status default check-out/in + pakai di check-in RPC, (4) aset induk + pemilik, default tipe, (5) personel: riwayat/filter/massal/lencana, (6) laporan Personel/Vendor/Aset+Keuangan, (7) mode Update impor. Gerbang tetap: uji E2E Supabase + browser (sekarang juga tema gelap).
+
+
+---
+
+# Update 28: kontrol form pakai UI sendiri - 2026-12-21 (selesai kode)
+Pengguna (dengan screenshot dropdown Peran di Pengaturan): dropdown, pilihan, tanggal jangan UI bawaan; ikuti design.md.
+
+## Dikerjakan
+- Baru: `src/components/Dropdown.tsx`, `DateField.tsx`, `usePopover.ts`, `src/lib/dateUi.ts`, `tests/dateUi.test.ts` (masuk `npm test`).
+- Semua `<select>` dan `type="date"` diganti di 17 file (termasuk `Select` di `ui.tsx`, field kustom, ganti organisasi).
+- Dropdown: `<select>` asli tetap ada (tersembunyi) untuk submit, required, event change. Kotak cari bila > 8 pilihan, navigasi keyboard.
+- DateField: ketik dd/mm/yyyy atau kalender (Senin awal, pilih bulan/tahun, Hari ini, Hapus); nilai terkirim tetap yyyy-mm-dd.
+- `globals.css`: gaya `.pop`, kalender, checkbox, radio, tombol pilih file, + padanan tema gelap. `design.md` bagian 4 ditambah aturan.
+- Aturan lanjutan: form baru pakai `Dropdown`/`DateField`, jangan `<select>`/`type="date"`.
+
+## Status uji (sandbox)
+- `npm test`, `tsc`, `next build` lulus.
+- Chromium (halaman uji terpisah, bukan app penuh): required, pilih, kalender, tanggal salah, reset form, keyboard: OK.
+- BELUM: halaman app asli (butuh Supabase), tema gelap, HP, Safari/Firefox. Perlu browser dengan Popover API.
+
+## Batasan
+- Gelembung validasi input teks biasa masih bawaan browser.
+- Tulisan "Tidak ada file yang dipilih" ikut bahasa browser (hanya tombolnya digayakan).

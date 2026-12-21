@@ -1,3 +1,5 @@
+import Dropdown from "@/components/Dropdown";
+import DateField from "@/components/DateField";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCtx, lookup } from "@/lib/ctx";
@@ -28,8 +30,8 @@ export default async function DisposePage({ params, searchParams }: { params: Pr
       <p className="text-sm">Aset yang dilepas tetap tersimpan untuk riwayat dan laporan, tapi tidak bisa dipinjam, diaudit, disusutkan, atau diservis lagi. Pelepasan bisa dibatalkan.</p>
       <div className="rounded-2xl bg-brand-shell px-4 py-3 text-sm flex justify-between gap-4"><span className="text-brand-muted">Nilai buku per {tgl(today)}</span><span className="font-bold">{book == null ? "Tidak diketahui (harga beli kosong)" : rupiah(book)}</span></div>
       <div className="grid sm:grid-cols-2 gap-3">
-        <Field label="Tanggal pelepasan"><input type="date" name="date" required defaultValue={today} max={today} className="input" /></Field>
-        <Field label="Metode"><select name="method" required defaultValue="" className="input"><option value="" disabled>Pilih metode</option>{METHODS.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}</select></Field>
+        <Field label="Tanggal pelepasan"><DateField name="date" required defaultValue={today} max={today} /></Field>
+        <Field label="Metode"><Dropdown name="method" required defaultValue="" className="input"><option value="" disabled>Pilih metode</option>{METHODS.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}</Dropdown></Field>
       </div>
       <Field label="Alasan"><input name="reason" maxLength={500} className="input" placeholder="Mis. rusak berat, sudah tidak dipakai" /></Field>
       <div className="grid sm:grid-cols-3 gap-3">

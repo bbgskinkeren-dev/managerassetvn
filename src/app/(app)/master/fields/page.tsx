@@ -1,3 +1,4 @@
+import Dropdown from "@/components/Dropdown";
 import Link from "next/link";
 import { Trash2 } from "lucide-react";
 import { revalidatePath } from "next/cache";
@@ -52,7 +53,7 @@ export default async function Fields({ searchParams }: { searchParams: Promise<{
     <div className="grid sm:grid-cols-3 gap-2">
       <Field label="Nama field"><input name="label" required maxLength={60} defaultValue={r?.label ?? ""} className="input" /></Field>
       <Field label="Jenis" hint={r ? "Tidak bisa diubah." : undefined}>
-        {r ? <input value={kindLabel(r.kind)} disabled className="input" /> : <select name="kind" defaultValue="text" className="input">{KINDS.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}</select>}
+        {r ? <input value={kindLabel(r.kind)} disabled className="input" /> : <Dropdown name="kind" defaultValue="text" className="input">{KINDS.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}</Dropdown>}
       </Field>
       <Field label="Urutan"><input name="sort_value" inputMode="numeric" defaultValue={r?.sort_value ?? 0} className="input" /></Field>
     </div>

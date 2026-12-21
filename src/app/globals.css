@@ -19,5 +19,84 @@ body { @apply bg-brand-outer text-brand-navy font-sans antialiased; }
   .pill { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold; }
   .th { @apply text-left text-[10px] font-bold uppercase tracking-wider text-brand-muted px-3 py-2; }
   .td { @apply px-3 py-2.5 text-sm border-t border-slate-100; }
+  .dd-trigger { @apply inline-flex items-center justify-between gap-2 text-left cursor-pointer disabled:opacity-50 disabled:cursor-default; }
+  .dd-trigger[aria-expanded="true"] { @apply border-brand-teal; }
+  .dd-bad { @apply !border-rose-400; }
+  .pop { @apply fixed m-0 w-max max-w-[min(360px,calc(100vw-16px))] overflow-visible rounded-2xl border border-slate-200 bg-white p-1.5 text-brand-navy normal-case tracking-normal; inset: auto; box-shadow: 0 18px 40px rgba(16, 33, 75, .16); }
+  .pop-item { @apply flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium disabled:opacity-40; }
+  .pop-item[data-active] { @apply bg-brand-shell; }
+  .pop-item[aria-selected="true"] { @apply bg-brand-navy text-white font-bold; }
+  .pop-item[aria-selected="true"][data-active] { @apply bg-brand-navyHover; }
+  .cal-nav { @apply grid place-items-center w-8 h-8 rounded-full hover:bg-slate-100; }
+  .cal-day { @apply h-8 rounded-full text-xs font-semibold hover:bg-brand-shell disabled:opacity-30 disabled:pointer-events-none; }
+  .cal-out { @apply text-slate-400; }
+  .cal-day[aria-current="date"] { @apply bg-brand-lime text-brand-navy font-extrabold; }
+  .cal-day[aria-pressed="true"], .cal-cell[aria-pressed="true"] { @apply bg-brand-navy text-white font-extrabold; }
+  .cal-cell { @apply h-10 rounded-xl text-xs font-bold hover:bg-brand-shell; }
+
+  /* checkbox, radio, tombol pilih file */
+  input[type="checkbox"], input[type="radio"] { @apply appearance-none inline-grid place-content-center w-4 h-4 shrink-0 cursor-pointer border-[1.5px] border-slate-300 bg-white align-middle disabled:opacity-50; }
+  input[type="checkbox"] { border-radius: 5px; }
+  input[type="radio"] { border-radius: 9999px; }
+  input[type="checkbox"]:checked { @apply bg-brand-navy border-brand-navy; }
+  input[type="checkbox"]:checked::before { content: ""; width: 4px; height: 8px; margin-top: -2px; border: solid #E2F952; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  input[type="radio"]:checked { @apply border-brand-navy border-[5px]; }
+  input[type="file"]::file-selector-button { @apply mr-3 h-7 cursor-pointer rounded-full border-0 bg-brand-navy px-3 text-xs font-bold text-white; font-family: inherit; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ---------------------------------------------------------------------
+   Tema gelap (PRD 4.16). Hanya di dalam #theme-root (Shell): halaman cetak, struk, dan login tetap terang.
+   Kelas `theme-dark` dipasang oleh Shell (cookie `theme`) / ThemeSync (mode sistem).
+   --------------------------------------------------------------------- */
+.theme-dark { color-scheme: dark; background: #0B1020; color: #E7EBF7; }
+.theme-dark .bg-brand-shell, .theme-dark .hover\:bg-brand-shell\/60:hover { background-color: #131B35; }
+.theme-dark .hover\:bg-brand-shell\/60:hover { background-color: #18214A; }
+.theme-dark .bg-white, .theme-dark .card, .theme-dark .btn-ghost { background-color: #1A2347; }
+.theme-dark .bg-white\/90 { background-color: rgba(26, 35, 71, 0.9); }
+.theme-dark .card { border-color: #28336A; }
+.theme-dark .card-ice, .theme-dark .bg-brand-ice { background-color: #14304F; border-color: #1F4A78; }
+.theme-dark .bg-brand-ice\/60 { background-color: rgba(20, 48, 79, 0.6); }
+.theme-dark .logo-paper { background-color: #fff; }   /* logo perusahaan tetap di atas latar putih */
+
+.theme-dark .text-brand-navy:not(.bg-brand-lime) { color: #E7EBF7; }
+.theme-dark .text-brand-muted { color: #9AA6CB; }
+.theme-dark .text-slate-700 { color: #C7D0EA; }
+.theme-dark .text-slate-600 { color: #B4BEDD; }
+.theme-dark .text-slate-400 { color: #8591B8; }
+
+.theme-dark .bg-brand-navy, .theme-dark .btn-navy { background-color: #2A3C80; }
+.theme-dark .hover\:bg-brand-navyHover:hover, .theme-dark .btn-navy:hover { background-color: #34499A; }
+
+.theme-dark .input { background-color: #0E1530; border-color: #2A3566; color: #E7EBF7; }
+.theme-dark .input::placeholder, .theme-dark input::placeholder, .theme-dark textarea::placeholder { color: #6B779F; }
+.theme-dark .btn-ghost { border-color: #2A3566; color: #E7EBF7; }
+.theme-dark .btn-ghost:hover, .theme-dark .hover\:bg-slate-100:hover, .theme-dark .hover\:bg-slate-200:hover, .theme-dark .hover\:bg-slate-50:hover { background-color: #222D5A; }
+.theme-dark .bg-slate-100 { background-color: #222D5A; }
+
+.theme-dark .border-slate-100, .theme-dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]), .theme-dark .td { border-color: #232D57; }
+.theme-dark .border-slate-200, .theme-dark .border-slate-300, .theme-dark .border-slate-200\/70, .theme-dark .border-slate-200\/60, .theme-dark .border-slate-200\/50 { border-color: #2A3566; }
+.theme-dark .border-white\/60 { border-color: rgba(255, 255, 255, 0.08); }
+
+/* nada status (pill, pesan, tombol bahaya) */
+.theme-dark .bg-rose-50, .theme-dark .bg-rose-50\/60, .theme-dark .btn-danger { background-color: rgba(244, 63, 94, 0.14); }
+.theme-dark .bg-rose-100, .theme-dark .btn-danger:hover, .theme-dark .hover\:bg-rose-100:hover { background-color: rgba(244, 63, 94, 0.22); }
+.theme-dark .text-rose-600, .theme-dark .text-rose-700, .theme-dark .text-rose-800, .theme-dark .btn-danger { color: #FDA4AF; }
+.theme-dark .border-rose-200, .theme-dark .btn-danger { border-color: rgba(244, 63, 94, 0.35); }
+.theme-dark .bg-emerald-50, .theme-dark .bg-emerald-100 { background-color: rgba(16, 185, 129, 0.15); }
+.theme-dark .text-emerald-700, .theme-dark .text-emerald-800 { color: #6EE7B7; }
+.theme-dark .border-emerald-200 { border-color: rgba(16, 185, 129, 0.35); }
+.theme-dark .bg-amber-100 { background-color: rgba(245, 158, 11, 0.18); }
+.theme-dark .text-amber-600, .theme-dark .text-amber-700, .theme-dark .text-amber-800 { color: #FCD34D; }
+.theme-dark .bg-sky-100 { background-color: rgba(56, 189, 248, 0.16); }
+.theme-dark .text-sky-800 { color: #7DD3FC; }
+
+/* dropdown + kalender */
+.theme-dark .pop { background-color: #1A2347; border-color: #2A3566; color: #E7EBF7; }
+.theme-dark .pop-item[data-active], .theme-dark .cal-day:hover, .theme-dark .cal-cell:hover, .theme-dark .cal-nav:hover { background-color: #222D5A; }
+.theme-dark .pop-item[aria-selected="true"], .theme-dark .cal-day[aria-pressed="true"], .theme-dark .cal-cell[aria-pressed="true"] { background-color: #34499A; color: #fff; }
+.theme-dark .cal-day[aria-current="date"]:not([aria-pressed="true"]) { background-color: #E2F952; color: #11224D; }
+.theme-dark .cal-out { color: #6B779F; }
+.theme-dark input[type="checkbox"], .theme-dark input[type="radio"] { background-color: #0E1530; border-color: #4A588F; }
+.theme-dark input[type="checkbox"]:checked { background-color: #34499A; border-color: #34499A; }
+.theme-dark input[type="radio"]:checked { border-color: #8EA2FF; }

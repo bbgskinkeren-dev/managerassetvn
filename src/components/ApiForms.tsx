@@ -1,4 +1,5 @@
 "use client";
+import Dropdown from "@/components/Dropdown";
 import { useActionState, useState } from "react";
 import { EVENTS, EVENT_LABEL } from "@/lib/webhookEvents";
 import { createApiKey, createEndpoint, type Made } from "@/app/(app)/settings/api/actions";
@@ -20,7 +21,7 @@ export function CreateKeyForm() {
     <form action={act} className="space-y-2 border-t border-slate-100 pt-3">
       <div className="grid sm:grid-cols-[1fr_170px_auto] gap-2 items-end">
         <label className="block"><span className="label">Nama kunci</span><input name="name" required maxLength={60} placeholder="mis. Integrasi ERP" className="input" /></label>
-        <label className="block"><span className="label">Berlaku</span><select name="days" defaultValue="0" className="input"><option value="0">Tanpa batas</option><option value="30">30 hari</option><option value="90">90 hari</option><option value="365">1 tahun</option></select></label>
+        <label className="block"><span className="label">Berlaku</span><Dropdown name="days" defaultValue="0" className="input"><option value="0">Tanpa batas</option><option value="30">30 hari</option><option value="90">90 hari</option><option value="365">1 tahun</option></Dropdown></label>
         <button className="btn-navy" disabled={pending}>{pending ? "Membuat..." : "Buat kunci"}</button>
       </div>
       {s && !s.ok && <p className="text-sm text-rose-600" role="alert">{s.error}</p>}

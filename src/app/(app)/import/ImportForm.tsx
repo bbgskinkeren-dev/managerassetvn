@@ -1,4 +1,5 @@
 "use client";
+import Dropdown from "@/components/Dropdown";
 import { useActionState, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { runImport, saveImportTemplate, type ImportResult } from "./actions";
@@ -80,10 +81,10 @@ export default function ImportForm({ kind, templates }: { kind: Kind; templates:
 
       <label className="block">
         <span className="label">Template pemetaan</span>
-        <select value={tplId} onChange={(e) => onTpl(e.target.value)} className="input">
+        <Dropdown value={tplId} onChange={(e) => onTpl(e.target.value)} className="input">
           <option value="">Otomatis (cocokkan judul kolom dengan nama field)</option>
           {templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-        </select>
+        </Dropdown>
       </label>
       {missing.length > 0 && <p className="text-xs font-semibold text-amber-700">Judul dari template tidak ada di file ini: {missing.join(", ")}. Pilih kolom lain di bawah atau biarkan tidak diimpor.</p>}
 
@@ -97,10 +98,10 @@ export default function ImportForm({ kind, templates }: { kind: Kind; templates:
               return (
                 <label key={c.field} className="block text-xs">
                   <span className="font-bold">{c.label}{c.req && <span className="text-rose-700"> *</span>}</span>
-                  <select value={v} onChange={(e) => setField(c.field, e.target.value)} className="input mt-1">
+                  <Dropdown value={v} onChange={(e) => setField(c.field, e.target.value)} className="input mt-1">
                     <option value="">(tidak diimpor)</option>
                     {uniqHeaders.map((h) => <option key={h} value={h}>{h}</option>)}
-                  </select>
+                  </Dropdown>
                   {i >= 0 && pk.sample[i] && <span className="text-[11px] text-brand-muted">Contoh: {pk.sample[i].slice(0, 40)}</span>}
                 </label>
               );

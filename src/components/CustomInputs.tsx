@@ -1,4 +1,6 @@
 "use client";
+import Dropdown from "@/components/Dropdown";
+import DateField from "@/components/DateField";
 import { useEffect, useState } from "react";
 
 export type CIn = { id: string; label: string; kind: string; options: string[]; required: boolean; applies: string[]; value: string };
@@ -26,15 +28,15 @@ export default function CustomInputs({ fields, initialType }: { fields: CIn[]; i
             <label key={f.id} className={on ? "block" : "hidden"}>
               <span className="label">{f.label}{f.required && " *"}</span>
               {f.kind === "list" ? (
-                <select name={name} defaultValue={f.value} disabled={!on} required={f.required && on} className="input">
+                <Dropdown name={name} defaultValue={f.value} disabled={!on} required={f.required && on} className="input">
                   <option value="">-</option>
                   {!!f.value && !f.options.includes(f.value) && <option value={f.value}>{f.value} (tidak ada di daftar)</option>}
                   {f.options.map((o) => <option key={o} value={o}>{o}</option>)}
-                </select>
+                </Dropdown>
               ) : f.kind === "yesno" ? (
-                <select name={name} defaultValue={f.value} disabled={!on} required={f.required && on} className="input"><option value="">-</option><option value="ya">Ya</option><option value="tidak">Tidak</option></select>
+                <Dropdown name={name} defaultValue={f.value} disabled={!on} required={f.required && on} className="input"><option value="">-</option><option value="ya">Ya</option><option value="tidak">Tidak</option></Dropdown>
               ) : f.kind === "date" ? (
-                <input type="date" name={name} defaultValue={f.value} disabled={!on} required={f.required && on} className="input" />
+                <DateField name={name} defaultValue={f.value} disabled={!on} required={f.required && on} />
               ) : (
                 <input name={name} defaultValue={f.value} disabled={!on} required={f.required && on} inputMode={f.kind === "number" ? "decimal" : undefined} maxLength={500} className="input" />
               )}

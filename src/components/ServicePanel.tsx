@@ -1,3 +1,4 @@
+import DateField from "@/components/DateField";
 import { Trash2, Wrench } from "lucide-react";
 import { picklist, lookup } from "@/lib/ctx";
 import { fetchAll } from "@/lib/refs";
@@ -52,8 +53,8 @@ export default async function ServicePanel({ supabase: s, orgId, assetId, canWri
                     <summary className="text-xs font-bold cursor-pointer">Tandai selesai</summary>
                     <form action={completeService.bind(null, r.id, assetId)} className="space-y-2 mt-2">
                       <div className="grid grid-cols-2 gap-2">
-                        <Field label="Tanggal selesai"><input name="completed_on" type="date" defaultValue={today} className="input" /></Field>
-                        <Field label="Jatuh tempo berikutnya"><input name="next_due_on" type="date" className="input" /></Field>
+                        <Field label="Tanggal selesai"><DateField name="completed_on" defaultValue={today} /></Field>
+                        <Field label="Jatuh tempo berikutnya"><DateField name="next_due_on" /></Field>
                       </div>
                       <Costs />
                       <Field label="Komentar"><input name="comments" className="input" /></Field>
@@ -73,9 +74,9 @@ export default async function ServicePanel({ supabase: s, orgId, assetId, canWri
             </div>
             <Field label="Deskripsi"><input name="description" maxLength={500} className="input" /></Field>
             <div className="grid sm:grid-cols-3 gap-2">
-              <Field label="Jatuh tempo (terjadwal)"><input name="due_on" type="date" className="input" /></Field>
-              <Field label="Sudah selesai pada" hint="Isi bila langsung dicatat selesai"><input name="completed_on" type="date" className="input" /></Field>
-              <Field label="Jatuh tempo berikutnya"><input name="next_due_on" type="date" className="input" /></Field>
+              <Field label="Jatuh tempo (terjadwal)"><DateField name="due_on" /></Field>
+              <Field label="Sudah selesai pada" hint="Isi bila langsung dicatat selesai"><DateField name="completed_on" /></Field>
+              <Field label="Jatuh tempo berikutnya"><DateField name="next_due_on" /></Field>
             </div>
             <Costs />
             <Field label="Komentar"><input name="comments" className="input" /></Field>

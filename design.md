@@ -45,6 +45,12 @@ Plus Jakarta Sans. Judul halaman `text-2xl font-extrabold`; judul kartu `text-ba
 
 Komponen React: `Flash` (pesan ok/err), `PageHead`, `Field`, `Select`, `Pill`, `Empty`, `Stat`, `Pager`, `Shell`, `NavTabs`.
 
+### Kontrol form (tanpa UI bawaan browser)
+- Pilihan: `Dropdown` (bukan `<select>`); `Select` di `ui.tsx` memakainya. Panel radius 16, item terpilih navy + centang, kotak cari bila > 8 pilihan.
+- Tanggal: `DateField` (bukan `type="date"`): ketik dd/mm/yyyy atau kalender; hari ini = lime, terpilih = navy.
+- Checkbox, radio, tombol pilih file: digayakan global di `globals.css`.
+- Panel mengambang memakai kelas `.pop` + hook `usePopover`.
+
 ## 5. Shell dan navigasi
 - Header: logo bulat navy (ikon petir lime) -> nama organisasi (xl+) -> **menu pil** -> ganti organisasi -> pil pengguna navy -> tombol keluar.
 - Menu pil: item aktif = pil navy + ikon lime + label; item lain = lingkaran putih 42px berikon (label di `title`). Di layar sempit menu scroll horizontal.

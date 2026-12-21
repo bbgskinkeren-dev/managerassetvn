@@ -1,6 +1,6 @@
 # PRD - Asset Manager Web (versi Indonesia)
 
-Status: DRAFT 2.1 | Tanggal: 2026-12-19
+Status: DRAFT 2.2 | Tanggal: 2026-12-21
 Sumber analisis: `AssetManager.exe` + folder instalasi "Asset Manager 2025 Enterprise" (Kaizen Software Solutions, v4.3.1007.0) + user guide (.chm) + skema SQL tertanam di `DAL.dll` (schema versi 65).
 Target stack (FINAL, update draft 2): **TypeScript (Next.js)**, **Supabase** (database, auth, storage), deploy **Vercel**, antarmuka **Bahasa Indonesia**. Permintaan awal Rust diganti TypeScript atas keputusan pengguna.
 
@@ -187,6 +187,8 @@ Fitur umum: opsi data (filter, pengelompokan, urutan), segarkan, cetak, ekspor P
 
 ### 4.16 Opsi dan administrasi
 Header dan footer laporan, logo, akhir tahun fiskal, status default check-out/check-in, tema tampilan, log sistem (jenis, nilai, user, mesin, waktu), backup/restore (di web: ekspor penuh + pencadangan Supabase), keamanan (peran menggantikan password DB).
+
+Status 2026-12-21: **tema tampilan** SELESAI KODE (terang/gelap/ikuti sistem, cookie per browser, menu profil). **Log sistem** SELESAI KODE (migrasi 0012: pemicu DB untuk aset, personel, vendor, tipe, lokasi, grup, perjanjian, anggota, undangan, pengaturan; halaman admin `/settings/log` dengan filter + hapus log lama; kolom `client` = User-Agent). Belum diuji ke Supabase sungguhan / browser nyata. Belum: backup/ekspor penuh, UI status default check-out/in, zona waktu dari UI.
 
 ### 4.17 Pengingat keterlambatan
 Asli: buka klien email berisi semua penerima dan daftar barang terlambat. Web: kirim email (Supabase + penyedia SMTP/Resend) atau tampil "salin daftar". Jadwal harian opsional (cron).

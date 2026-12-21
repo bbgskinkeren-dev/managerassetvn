@@ -1,3 +1,5 @@
+import Dropdown from "@/components/Dropdown";
+import DateField from "@/components/DateField";
 import { treeSelect } from "@/lib/treeLoad";
 import Link from "next/link";
 import { getCtx, picklist } from "@/lib/ctx";
@@ -25,8 +27,8 @@ export default async function Circulation({ searchParams }: { searchParams: Prom
         <Field label="Nomor aset (satu per baris)"><textarea id="nomor" name="nomor" rows={5} autoFocus required defaultValue={sp.nomor ?? ""} className="input font-mono" /></Field>
         <ScanButton mode="append" target="nomor" />
         {tab === "out" && (<div className="grid sm:grid-cols-2 gap-3">
-          <Field label="Personel"><select name="personnel_id" required defaultValue="" className="input"><option value="" disabled>Pilih personel</option>{(people.data ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.first_name} {p.last_name ?? ""} ({p.personnel_number})</option>)}</select></Field>
-          <Field label="Jatuh tempo"><input type="date" name="due_date" className="input" /></Field></div>)}
+          <Field label="Personel"><Dropdown name="personnel_id" required defaultValue="" className="input"><option value="" disabled>Pilih personel</option>{(people.data ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.first_name} {p.last_name ?? ""} ({p.personnel_number})</option>)}</Dropdown></Field>
+          <Field label="Jatuh tempo"><DateField name="due_date" /></Field></div>)}
         <div className="grid sm:grid-cols-2 gap-3">
           <Field label="Status baru" hint="Kosong = default pengaturan"><Select name="status_id" options={opt.status} /></Field>
           <Field label="Lokasi baru"><Select name="location_id" options={opt.locations} /></Field></div>
