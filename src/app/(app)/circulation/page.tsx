@@ -18,11 +18,11 @@ export default async function Circulation({ searchParams }: { searchParams: Prom
   const opt = { locations: (locs.data ?? []).map((x: any) => ({ id: x.id, label: x.name })), status: status.map((x: any) => ({ id: x.id, label: x.display_text })) };
   const tabCls = (on: boolean) => `btn ${on ? "bg-brand-navy text-white" : "bg-white text-brand-navy border border-slate-200"}`;
   return (<>
-    <PageHead title="Check-out / Check-in" sub="Tempel atau scan nomor aset, satu per baris. Pembaca barcode keyboard langsung mengetik ke kolom ini." />
+    <PageHead title="Serah Terima / Pengembalian" sub="Tempel atau scan nomor aset, satu per baris. Pembaca barcode keyboard langsung mengetik ke kolom ini." />
     <Flash sp={sp} />
-    {!sp.err && isKind(sp.rc) && parseAt(sp.at) && <p className="mb-4"><Link href={receiptHref(sp.rc, parseAt(sp.at)!)} target="_blank" className="btn-navy">Cetak struk</Link></p>}
-    <div className="flex gap-2 mb-4"><Link href="/circulation?tab=out" className={tabCls(tab === "out")}>Check-out</Link><Link href="/circulation?tab=in" className={tabCls(tab === "in")}>Check-in</Link></div>
-    {!can.circulate ? <div className="card text-sm">Peran Pembaca tidak boleh check-out/in.</div> : (
+    {!sp.err && isKind(sp.rc) && parseAt(sp.at) && <p className="mb-4"><Link href={receiptHref(sp.rc, parseAt(sp.at)!)} target="_blank" className="btn-navy">Cetak berita acara</Link></p>}
+    <div className="flex gap-2 mb-4"><Link href="/circulation?tab=out" className={tabCls(tab === "out")}>Serah Terima</Link><Link href="/circulation?tab=in" className={tabCls(tab === "in")}>Pengembalian</Link></div>
+    {!can.circulate ? <div className="card text-sm">Peran Pembaca tidak boleh serah terima/pengembalian.</div> : (
       <form action={tab === "out" ? doCheckout : doCheckin} className="card max-w-3xl space-y-3">
         <Field label="Nomor aset (satu per baris)"><textarea id="nomor" name="nomor" rows={5} autoFocus required defaultValue={sp.nomor ?? ""} className="input font-mono" /></Field>
         <ScanButton mode="append" target="nomor" />
@@ -33,7 +33,7 @@ export default async function Circulation({ searchParams }: { searchParams: Prom
           <Field label="Status baru" hint="Kosong = default pengaturan"><Select name="status_id" options={opt.status} /></Field>
           <Field label="Lokasi baru"><Select name="location_id" options={opt.locations} /></Field></div>
         <Field label="Komentar"><input name="comment" className="input" /></Field>
-        <button className="btn-lime">{tab === "out" ? "Check-out sekarang" : "Check-in sekarang"}</button>
+        <button className="btn-lime">{tab === "out" ? "Serah terima sekarang" : "Kembalikan sekarang"}</button>
       </form>)}
   </>);
 }

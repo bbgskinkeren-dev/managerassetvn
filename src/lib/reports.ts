@@ -6,11 +6,11 @@ import { methodLabel, gainLoss } from "./disposal.ts";
 
 export const KINDS = [
   { id: "assets", title: "Daftar aset", desc: "Semua aset, bisa disaring per tipe dan lokasi." },
-  { id: "loaned", title: "Aset sedang dipinjam", desc: "Siapa memegang apa, sampai kapan." },
-  { id: "overdue", title: "Pinjaman terlambat", desc: "Aset lewat jatuh tempo, urut yang paling lama." },
+  { id: "loaned", title: "Aset sedang dipakai", desc: "Siapa memegang apa, sampai kapan." },
+  { id: "overdue", title: "Pemakaian terlambat", desc: "Aset lewat jatuh tempo, urut yang paling lama." },
   { id: "warranty", title: "Garansi", desc: "Garansi yang akan atau sudah habis." },
   { id: "audit", title: "Checklist audit", desc: "Lembar hitung fisik per lokasi, siap cetak dan dicentang." },
-  { id: "history", title: "Riwayat aset", desc: "Check-out, check-in, audit, pindah lokasi dalam rentang tanggal." },
+  { id: "history", title: "Riwayat aset", desc: "Serah terima, pengembalian, audit, pindah lokasi dalam rentang tanggal." },
   { id: "finance", title: "Ringkasan keuangan", desc: "Harga beli, nilai pasar, penyusutan, dan nilai buku per tipe aset." },
   { id: "disposals", title: "Aset dilepas", desc: "Aset yang dijual, dihibahkan, dibuang, atau hilang dalam rentang tanggal, lengkap dengan untung/rugi." },
   { id: "service_done", title: "Servis selesai", desc: "Servis yang selesai dalam rentang tanggal, lengkap dengan biaya." },
@@ -81,11 +81,11 @@ export function buildLoans(rows: Row[], c: Ctx, onlyOverdue: boolean): Report {
   const s = rows.filter((r) => r.is_checked_out && (!onlyOverdue || (r.due_date && r.due_date < c.today)))
     .sort((a, b) => (a.due_date ? 0 : 1) - (b.due_date ? 0 : 1) || cmp(a.due_date, b.due_date) || cmp(a.asset_number, b.asset_number));
   return {
-    title: onlyOverdue ? "Pinjaman terlambat" : "Aset sedang dipinjam", subtitle: sub(`Per ${tgl(c.today)}`, c.filter),
+    title: onlyOverdue ? "Pemakaian terlambat" : "Aset sedang dipakai", subtitle: sub(`Per ${tgl(c.today)}`, c.filter),
     cols: [{ label: "Nomor" }, { label: "Nama" }, { label: "Dipegang oleh" }, { label: "Lokasi" }, { label: "Jatuh tempo", kind: "date" }, { label: "Terlambat (hari)", kind: "int", align: "right" }],
     rows: s.map((r) => [r.asset_number, r.name, c.n.person(r.custodian_id), c.n.loc(r.location_id), r.due_date, r.due_date && r.due_date < c.today ? daysBetween(r.due_date, c.today) : null]),
     totals: [`${s.length} aset`, "", "", "", "", ""],
-    empty: onlyOverdue ? "Tidak ada pinjaman terlambat." : "Tidak ada aset yang sedang dipinjam.",
+    empty: onlyOverdue ? "Tidak ada pemakaian terlambat." : "Tidak ada aset yang sedang dipakai.",
   };
 }
 

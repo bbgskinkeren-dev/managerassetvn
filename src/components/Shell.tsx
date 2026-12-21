@@ -7,16 +7,10 @@ import type { Theme } from "@/lib/theme";
 import NavTabs from "./NavTabs";
 import ScanButton from "./ScanButton";
 import ProfileMenu from "./ProfileMenu";
-import ThemeSync from "./ThemeSync";
-
-// Mode "system": skrip kecil menyalakan tema gelap SEBELUM cat pertama (tanpa kedip); ThemeSync menjaga sesudahnya.
-const FIRST_PAINT = `(function(){var e=document.currentScript&&document.currentScript.parentElement;if(e&&window.matchMedia("(prefers-color-scheme: dark)").matches)e.classList.add("theme-dark")})()`;
 
 export default function Shell({ org, orgs, email, theme, children }: { org: OrgRef; orgs: OrgRef[]; email: string; theme: Theme; children: React.ReactNode }) {
   return (
-    <div id="theme-root" data-theme={theme} suppressHydrationWarning className={`min-h-screen p-2 sm:p-4 lg:p-6${theme === "dark" ? " theme-dark" : ""}`}>
-      {theme === "system" && <script dangerouslySetInnerHTML={{ __html: FIRST_PAINT }} />}
-      <ThemeSync mode={theme} />
+    <div id="theme-root" className={`min-h-screen p-2 sm:p-4 lg:p-6${theme === "dark" ? " theme-dark" : ""}`}>
       <div className="mx-auto w-full max-w-[1360px] bg-brand-shell rounded-shell p-4 sm:p-6 shadow-shell border border-white/60 min-h-[calc(100vh-3rem)]">
         <header className="flex flex-wrap lg:flex-nowrap items-center gap-3 mb-5">
           <div className="flex items-center gap-3">

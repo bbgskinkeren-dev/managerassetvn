@@ -902,3 +902,82 @@ Keputusan pengguna: orang umum hanya lihat data + status servis (tanpa lapor ker
 - Pilihan dihapus saat login/keluar. Dropdown + Ganti di header tetap. Tanpa migration.
 - File: `src/app/pilih/page.tsx`, `lib/ctx.ts`, `actions.ts`, `login/actions.ts`, `ProfileMenu.tsx`, `Shell.tsx`, `onboarding/page.tsx`.
 - Uji: tsc, build, npm test lulus. BELUM dicek di app asli (butuh Supabase).
+
+# Update 33: tema ikon + perbaikan gelap - 2026-12-21 (selesai kode)
+- Permintaan (catatan screenshot): tema jadi ikon bulan + bintang, hapus "Sistem", rapikan tema gelap.
+- Menu profil: bintang = terang, bulan = gelap. Cookie lama "system" jatuh ke terang. `ThemeSync.tsx` dihapus.
+- Bug utama gelap: teks tombol lime (Simpan, Check-out, Catat audit, Unggah) dan pil "Anda" jadi putih di atas lime (tak terbaca). Diperbaiki di `globals.css`; + label/th/warna sisa.
+- Uji: audit kontras otomatis 13 halaman di Chromium (data tiruan) tanpa temuan; npm test, tsc, build lulus. BELUM: app asli dengan data nyata, HP, halaman lain (mis. /search, /settings/api tidak bisa dirender dengan data tiruan).
+- Login, /pilih, /a, cetak tetap terang (sengaja).
+
+# Update 34: kolom angka tanpa spinner - 2026-12-21 (selesai kode)
+Permintaan (anotasi gambar, Pengaturan > Akhir tahun fiskal): kolom isi nomor jangan ada panah scroll atas/bawah; hapus di semua kolom angka.
+- `globals.css`: aturan global `input[type="number"]` sembunyikan spinner (WebKit + Firefox `textfield`). Berlaku semua kolom angka (pengaturan, pengingat, label, laporan, log, picklist urutan).
+- `src/components/NoWheelNumber.tsx` (klien, dipasang di `layout.tsx`): scroll mouse di kolom angka yang fokus -> blur, nilai tak berubah sendiri.
+- `design.md` bagian 4: aturan ditambah.
+- Uji: `tsc --noEmit` bersih. BELUM dilihat di browser nyata (Chrome/Firefox/Safari).
+- Batasan: validasi min/max tetap bawaan browser; panah keyboard atas/bawah di kolom angka masih mengubah nilai (bawaan browser).
+
+# Update 35: ganti istilah Check-out/in jadi Serah Terima / Pengembalian - 2026-12-21 (selesai kode)
+Diskusi: opsi A dipilih pengguna (Serah Terima / Pengembalian, struk = Berita Acara). Hanya label tampilan.
+- Tab menu "Serah Terima"; halaman `/circulation` judul "Serah Terima / Pengembalian", tab, tombol "Serah terima sekarang" / "Kembalikan sekarang", pesan sukses "N aset diserahterimakan." / "dikembalikan.".
+- Struk jadi "Berita Acara Serah Terima" / "Berita Acara Pengembalian"; tombol "Cetak berita acara"; tautan riwayat "Berita acara".
+- Detail aset, daftar aset (tooltip + aria), detail personel, pesan "Lakukan pengembalian dulu." (hapus/lepas/edit aset dipinjam), `ENTRY_LABEL`, label peristiwa webhook di UI, deskripsi laporan riwayat.
+- TIDAK diubah: URL `/circulation`, nama RPC `checkout_assets`/`checkin_assets`, `entry_type` `check_out`/`check_in`, nama peristiwa API/webhook `asset.checked_out`/`asset.checked_in` (integrasi tidak pecah), istilah "Dipinjam"/"Terlambat" di laporan/status (pertanyaan 3 belum dijawab; dibiarkan).
+- Catatan: baris riwayat lama punya teks `description` "Check-out"/"Check-in" tersimpan di DB (dari RPC 0001); tampilan detail aset memakai `ENTRY_LABEL` sehingga aman, tapi API `history` masih mengirim teks lama. Bisa dirapikan lewat migrasi kecil bila perlu.
+- Uji: `tsc` bersih, `npm test` lulus (tes reports disesuaikan). BELUM dilihat di browser.
+
+# Update 36: istilah "dipinjam" jadi "dipakai" - 2026-12-21 (selesai kode)
+Permintaan pengguna: istilah dipinjam diganti dipakai. Hanya teks tampilan.
+- Peta: dipinjam -> dipakai; Peminjam -> Pemakai; Pinjaman terlambat -> Pemakaian terlambat; Perjanjian pinjam -> Perjanjian pemakaian; "syarat peminjaman" -> "syarat pemakaian"; email pengingat "Anda pinjam" -> "Anda pakai"; login "pinjamkan" -> "serahkan"; laporan "Aset sedang dipinjam" -> "Aset sedang dipakai"; filter daftar aset "Dipakai"; dashboard "Sedang dipakai"; kolom ekspor CSV "Dipinjam" -> "Dipakai".
+- Berkas: receipt, dashboard, master/agreements, assets (daftar, detail, dispose, actions), export route, settings/reminders, login, lib reminders/reminderRun/agreements/systemLog/reports, tes terkait, docs/DEPLOY.md.
+- Baru: `src/lib/rpcMsg.ts` (murni) memetakan pesan error RPC lama di DB ("sudah dipinjam", "check-in dulu") ke istilah baru saat tampil; dipakai di `circulation/actions.ts` dan `assets/disposal.ts`. `tests/rpcMsg.test.ts` masuk `npm test` (total 27 file).
+- TIDAK diubah: nama kolom/RPC/peristiwa (`is_checked_out`, `loan_agreements`, `checkout_assets`, `notify_borrowers`), teks pesan di migrasi SQL lama, nilai seed status aset "Dipinjamkan" (data picklist; org lama sudah punya, bisa diganti nama di /master/picklists; org baru masih dapat "Dipinjamkan"), `docs/PRD-AssetManager-Web.md` (istilah lama), import CSV (tidak memakai kolom "Dipinjam").
+- Catatan: jika ada file CSV ekspor lama dengan kolom "Dipinjam", itu hanya kolom info, bukan kolom impor.
+- Uji: `tsc` bersih, `npm test` lulus. BELUM dilihat di browser.
+
+# Update 37: hapus panel "Kolom tabel" di daftar aset - 2026-12-21 (selesai kode)
+Permintaan (anotasi gambar): panel pilih kolom tidak perlu; data lengkap bisa dilihat lewat ikon aksi (Lihat) di tiap baris.
+- Dihapus: `src/components/ColumnsPanel.tsx`, `src/app/(app)/assets/columns.ts` (aksi `saveColumns`/`resetColumns`). `assets/page.tsx` tidak lagi membaca `grid_views`; kolom = standar (Nomor, Nama, Tipe, Lokasi, Status, Dipegang + Aksi). Sort lewat judul kolom tetap jalan.
+- TETAP (sengaja): tabel `grid_views` (migrasi 0007) dan `src/lib/gridColumns.ts` + `tests/gridColumns.test.ts` (dipakai untuk kolom standar, sort, `cellText`). Data tersimpan user lama tidak dipakai lagi. Bisa dihapus lewat migrasi nanti kalau mau bersih.
+- Efek: Update 18 (2F kolom per user) dibatalkan di UI; field kustom tidak tampil di tabel (hanya di detail aset).
+- Uji: `tsc` bersih, `npm test` lulus. BELUM dilihat di browser.
+
+# Update 38: form aset - hapus Kode akun + Kontrak servis, "No. PO" jadi "No. Pembelian" - 2026-12-21 (selesai kode)
+Permintaan (anotasi gambar, kartu Keuangan di form aset): hapus Kode akun dan Kontrak servis; label Perjanjian pinjam -> Perjanjian pemakaian (sudah dari Update 36); No. PO -> No. Pembelian.
+- `AssetForm.tsx`: Kode akun dan Kontrak servis dihapus; "No. Pembelian" satu baris penuh di bawah Vendor; Perjanjian pemakaian satu kolom.
+- `assets/actions.ts` `payload`: `account_code` dan `service_agreement_id` tidak lagi dikirim, jadi nilai lama di DB TIDAK tertimpa kosong saat ubah aset.
+- `assets/opts.ts`: tak lagi memuat kontrak servis. Detail aset (`[id]/page.tsx`): baris Kode akun dan Kontrak servis + query-nya dihapus; "No. PO" jadi "No. Pembelian".
+- `lib/gridColumns.ts`: kolom "Kode akun" dibuang dari katalog, "No. PO" jadi "No. Pembelian". `lib/import.ts`: kolom impor "Kode Akun" dibuang; "Nomor PO" jadi "Nomor Pembelian" (file CSV lama berjudul "Nomor PO"/"Kode Akun" tidak cocok lagi: pakai template/ekspor terbaru atau pemetaan manual 3B).
+- TIDAK diubah: kolom DB (`account_code`, `po_number`, `service_agreement_id`), API (`account_code`, `po_number` tetap dikirim), tabel `service_agreements`, halaman `/master/agreements` bagian "Kontrak servis" (kini tak bisa dipilih di aset = yatim; bisa dihapus bila tak dipakai), PRD.
+- Uji: `tsc` bersih, `npm test` lulus. BELUM dilihat di browser.
+
+# Update 39: bayangan tab menu header bulat - 2026-12-21 (selesai kode)
+Permintaan (anotasi gambar, tab Vendor saat hover): bayangan dibuat bulat.
+- `NavTabs.tsx`: tab hover = lingkaran abu + bayangan lembut merata `0 0 12px` (dulu tanpa bayangan). Tab aktif: bayangan jadi merata `0 0 10px` (dulu offset ke bawah `0 2px 8px -1px`, tampak lonjong/tidak bulat).
+- Catatan tafsir: anotasi tak spesifik; dibaca "bayangan hover/aktif harus berbentuk lingkaran". Kalau maksud lain (mis. tanpa bayangan di wadah), kabari.
+- Uji: `tsc` bersih. BELUM dilihat di browser.
+
+# Update 40: label hanya QR + keterangan di bawah QR - 2026-12-21 (selesai kode)
+Permintaan: keterangan aset di bawah gambar + pilihan tanpa keterangan; hapus "Jenis kode" (semua QR, kode batang tidak berlaku).
+- `src/lib/label.ts` ditulis ulang: HANYA QR (isi = link `/a/<token>?n=<nomor>`; aset yang halaman publiknya mati = nomor saja). Barcode batang + `code128Modules` dihapus. QR di atas, keterangan di bawah, blok QR+keterangan dipusatkan di label, huruf dibesarkan sedikit di label besar.
+- `Caption`: `none` (tanpa keterangan, QR saja) / `number` (nomor, DEFAULT) / `name` (nomor + nama aset) / `full` (nomor + nama + organisasi). Menggantikan checkbox Nama aset / Nama organisasi. Kalau label kecil bikin QR < 0,25 mm per modul, baris dibuang dari bawah (organisasi, nama, lalu nomor); kalau tetap terlalu kecil = error jelas "Nomor terlalu panjang untuk QR di label ini".
+- `LabelForm.tsx`: bagian "Jenis kode" dihapus; radio "Keterangan di bawah QR"; "Garis kotak" tetap. `labels/pdf/route.ts`: selalu QR, baca `caption`. Judul halaman `/labels` jadi "Label QR".
+- `tests/label.test.ts`: semua preset x 4 pilihan keterangan, link panjang, error label sempit.
+- Verifikasi nyata: PDF dirender 300 dpi, QR dibaca OpenCV = link benar (preset a4-24, keterangan penuh). Tampilan: preset a4-65 otomatis membuang nama bila tak muat.
+- Tetap: pemindai kamera aplikasi masih bisa baca Code 128 (label lama yang sudah tercetak). Label QR lama (Update 29, isi nomor saja) tetap terbaca.
+- Uji: `tsc` bersih, `npm test` lulus. BELUM: cetak fisik + scan HP, tampilan form di browser.
+
+# Update 41: bingkai scan pada QR label - 2026-12-21 (selesai kode)
+Permintaan: bingkai per QR, bentuk seperti foto referensi (empat sudut siku tebal, ujung lengan melengkung, ikon scan).
+- `src/lib/label.ts`: `frameCornerPaths(F)` (4 jalur vektor, lengan 25% sisi, tebal 5%, ujung lengkung via kurva kuadrat), digambar `drawSvgPath` hitam. Dengan bingkai, QR + zona sunyi diperkecil jadi 86% sisi bingkai dan dipusatkan; bingkai sebesar blok QR sebelumnya. Cek ukuran modul minimum (0,25 mm) memakai ukuran QR yang sudah diperkecil, jadi label sangat kecil bisa membuang baris keterangan lebih awal.
+- Form `/labels`: checkbox "Bingkai scan pada QR" (default AKTIF), "Garis kotak label" tetap. Route baca `frame`.
+- Tes: `frameCornerPaths` (4 sudut, titik dalam kotak), semua preset dengan bingkai; QR tetap terbaca OpenCV di preset 24 dan 65 (300 dpi).
+- BELUM: cetak fisik + scan HP; bentuk lengkung ujung memakai pendekatan (tidak persis foto).
+
+# Update 42: keterangan label diperkecil + masuk dalam bingkai - 2026-12-21 (selesai kode)
+Permintaan: keterangan diperkecil dan ikut di dalam bingkai.
+- `src/lib/label.ts`: huruf keterangan diperkecil (nomor 6,5 pt, nama 5,5 pt, organisasi 4,8 pt; dulu 8 / 7 / 5,5; tetap sedikit membesar di label besar). Dengan bingkai aktif, bingkai membungkus QR + keterangan (persegi panjang, tinggi menyesuaikan jumlah baris), keterangan di dalam bingkai dengan jarak ke sudut; blok dipusatkan di label. `frameCornerPaths(W, H)` kini untuk persegi panjang (ukuran lengan mengikuti lebar).
+- Bingkai mati: tata letak lama (QR di atas, keterangan di bawah tanpa bingkai), huruf tetap diperkecil. Tanpa keterangan: bingkai hanya QR (persegi).
+- Label kecil (65/lembar): baris keterangan dibuang dari bawah bila QR jadi terlalu kecil (aturan lama).
+- Uji: `tsc` bersih, `npm test` lulus; QR terbaca OpenCV di preset 24 (penuh), 65 (nomor+nama) dan 24 tanpa keterangan, 300 dpi. BELUM: cetak fisik, scan HP.

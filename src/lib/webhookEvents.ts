@@ -6,7 +6,7 @@ export const EVENTS = [
 ] as const;
 export type EventType = (typeof EVENTS)[number];
 export const EVENT_LABEL: Record<EventType, string> = {
-  "asset.created": "Aset dibuat", "asset.deleted": "Aset dihapus", "asset.checked_out": "Check-out", "asset.checked_in": "Check-in",
+  "asset.created": "Aset dibuat", "asset.deleted": "Aset dihapus", "asset.checked_out": "Serah terima", "asset.checked_in": "Pengembalian",
   "asset.audited": "Aset diaudit", "asset.location_changed": "Pindah lokasi", "asset.status_changed": "Status berubah",
   "asset.disposed": "Aset dilepas", "asset.reinstated": "Pelepasan dibatalkan", "service.created": "Servis dibuat", "service.completed": "Servis selesai",
 };

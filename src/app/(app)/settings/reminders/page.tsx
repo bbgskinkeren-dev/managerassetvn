@@ -46,14 +46,14 @@ export default async function Reminders({ searchParams }: { searchParams: Promis
     <div className="grid lg:grid-cols-2 gap-5">
       <form action={save} className="card space-y-3"><h2 className="font-bold">Pengaturan</h2>
         <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="enabled" defaultChecked={v.enabled} disabled={dis} /> Aktifkan pengingat harian</label>
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="notify_borrowers" defaultChecked={v.notify_borrowers} disabled={dis} /> Kirim ke peminjam (pinjaman terlambat, pakai email di data personel)</label>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="notify_borrowers" defaultChecked={v.notify_borrowers} disabled={dis} /> Kirim ke pemakai (pemakaian terlambat, pakai email di data personel)</label>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="notify_staff" defaultChecked={v.notify_staff} disabled={dis} /> Ringkasan harian ke admin dan pengelola aset (terlambat, servis, garansi)</label>
         <div className="grid sm:grid-cols-3 gap-3">
-          <Field label="Ulangi ke peminjam tiap (hari)"><input name="repeat_days" type="number" min={1} max={90} defaultValue={v.repeat_days} className="input" disabled={dis} /></Field>
+          <Field label="Ulangi ke pemakai tiap (hari)"><input name="repeat_days" type="number" min={1} max={90} defaultValue={v.repeat_days} className="input" disabled={dis} /></Field>
           <Field label="Servis: ke depan (hari)"><input name="service_ahead_days" type="number" min={0} max={90} defaultValue={v.service_ahead_days} className="input" disabled={dis} /></Field>
           <Field label="Garansi: ke depan (hari)"><input name="warranty_ahead_days" type="number" min={0} max={365} defaultValue={v.warranty_ahead_days} className="input" disabled={dis} /></Field>
         </div>
-        <Field label="Email balasan (opsional)" hint="Peminjam yang membalas email akan masuk ke alamat ini."><input name="reply_to" type="email" defaultValue={v.reply_to ?? ""} className="input" disabled={dis} /></Field>
+        <Field label="Email balasan (opsional)" hint="Pemakai yang membalas email akan masuk ke alamat ini."><input name="reply_to" type="email" defaultValue={v.reply_to ?? ""} className="input" disabled={dis} /></Field>
         {can.admin ? <button className="btn-navy">Simpan</button> : <p className="text-xs text-brand-muted">Hanya admin yang bisa mengubah.</p>}
       </form>
       <div className="space-y-5">
@@ -63,12 +63,12 @@ export default async function Reminders({ searchParams }: { searchParams: Promis
             <li className="flex justify-between gap-2"><span>Kunci server (SUPABASE_SERVICE_ROLE_KEY)</span><Pill tone={ready.service ? "emerald" : "rose"}>{ready.service ? "siap" : "belum"}</Pill></li>
             <li className="flex justify-between gap-2"><span>Cron (CRON_SECRET)</span><Pill tone={ready.cron ? "emerald" : "rose"}>{ready.cron ? "siap" : "belum"}</Pill></li>
           </ul>
-          <p className="text-xs text-brand-muted">Jadwal: tiap hari 08:00 WIB (Vercel Cron). Peminjam tanpa email valid dilewati. Ringkasan staf hanya dikirim bila ada isinya, maksimal 1 per hari per penerima.</p>
+          <p className="text-xs text-brand-muted">Jadwal: tiap hari 08:00 WIB (Vercel Cron). Pemakai tanpa email valid dilewati. Ringkasan staf hanya dikirim bila ada isinya, maksimal 1 per hari per penerima.</p>
           {can.admin && <form action={sendTest}><button className="btn-ghost" disabled={!ready.mail || !ready.service}>Kirim email uji ke saya</button></form>}
         </section>
         <section className="card space-y-2"><h2 className="font-bold">Terkirim terakhir</h2>
           {(log ?? []).length === 0 ? <Empty>Belum ada email terkirim.</Empty> : (
-            <ul className="text-xs space-y-1">{log!.map((l: any) => <li key={l.id} className="flex flex-wrap justify-between gap-2 bg-brand-shell rounded-xl px-3 py-1.5"><span className="break-all">{l.recipient}</span><span>{l.kind === "borrower" ? "peminjam" : "staf"} - {l.item_count} butir - {tgl(l.sent_on)}</span></li>)}</ul>)}
+            <ul className="text-xs space-y-1">{log!.map((l: any) => <li key={l.id} className="flex flex-wrap justify-between gap-2 bg-brand-shell rounded-xl px-3 py-1.5"><span className="break-all">{l.recipient}</span><span>{l.kind === "borrower" ? "pemakai" : "staf"} - {l.item_count} butir - {tgl(l.sent_on)}</span></li>)}</ul>)}
         </section>
       </div>
     </div></>);

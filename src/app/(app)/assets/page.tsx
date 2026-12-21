@@ -5,7 +5,6 @@ import { Plus, Search, Download, Upload, Eye, Pencil, ArrowRightFromLine, ArrowL
 import { getCtx, lookup } from "@/lib/ctx";
 import { likeSafe, hariIni } from "@/lib/format";
 import { PageHead, Flash, Pill, Empty, Pager, Select } from "@/components/ui";
-import ColumnsPanel from "@/components/ColumnsPanel";
 import { loadCustom } from "@/lib/customLoad";
 import { CATALOG, cellText, cleanColumns, idsNeeded, selectList, sortFor, type Maps } from "@/lib/gridColumns";
 
@@ -14,16 +13,13 @@ const ACT = "grid place-items-center w-8 h-8 rounded-full border border-slate-20
 
 export default async function Assets({ searchParams }: { searchParams: Promise<{ q?: string; page?: string; type?: string; loc?: string; f?: string; sort?: string; dir?: string; err?: string; ok?: string }> }) {
   const sp = await searchParams;
-  const { supabase: s, org, can, user } = await getCtx();
+  const { supabase: s, org, can } = await getCtx();
   const page = Math.max(1, Number(sp.page) || 1);
   const q = likeSafe(sp.q ?? "");
   const today = hariIni();
 
-  const [{ data: view }, cu] = await Promise.all([
-    s.from("grid_views").select("columns").eq("org_id", org.id).eq("user_id", user.id).eq("grid", "assets").maybeSingle(),
-    loadCustom(s, org.id),
-  ]);
-  const keys = cleanColumns(view?.columns, new Set(cu.fields.map((f) => f.id)));
+  const cu = await loadCustom(s, org.id);
+  const keys = cleanColumns(null, new Set(cu.fields.map((f) => f.id))); // kolom standar (panel pilih kolom dihapus, Update 37)
   const srt = sortFor(sp.sort, sp.dir, keys);
 
   let qb = s.from("assets").select(selectList(keys), { count: "exact" })
@@ -63,10 +59,9 @@ export default async function Assets({ searchParams }: { searchParams: Promise<{
         <div className="relative"><Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" /><input name="q" defaultValue={sp.q} placeholder="Cari nama, nomor, seri, merek..." className="input pl-9" /></div>
         <Select name="type" empty="Semua tipe" value={sp.type} options={(ft.data ?? []).map((x: any) => ({ id: x.id, label: x.name }))} />
         <Select name="loc" empty="Semua lokasi" value={sp.loc} options={(fl.data ?? []).map((x: any) => ({ id: x.id, label: x.name }))} />
-        <Dropdown name="f" defaultValue={sp.f ?? ""} className="input"><option value="">Aktif</option><option value="out">Dipinjam</option><option value="overdue">Terlambat</option><option value="disposed">Dilepas</option></Dropdown>
+        <Dropdown name="f" defaultValue={sp.f ?? ""} className="input"><option value="">Aktif</option><option value="out">Dipakai</option><option value="overdue">Terlambat</option><option value="disposed">Dilepas</option></Dropdown>
         <button className="btn-navy">Terapkan</button>
       </form>
-      <ColumnsPanel keys={keys} custom={cu.fields} back={base} />
       <div className="card !p-2">
         {rows.length === 0 ? <Empty>Tidak ada aset.</Empty> : (
           <div className="overflow-x-auto"><table className="w-full" style={{ minWidth: Math.max(640, keys.length * 130 + 160) }}><thead><tr>
@@ -88,8 +83,8 @@ export default async function Assets({ searchParams }: { searchParams: Promise<{
                     <Link href={`/assets/${r.id}`} className={ACT} title="Lihat detail" aria-label={`Lihat detail ${r.name}`}><Eye className="w-3.5 h-3.5" /></Link>
                     {can.write && sp.f !== "disposed" && <Link href={`/assets/${r.id}/edit`} className={ACT} title="Ubah" aria-label={`Ubah ${r.name}`}><Pencil className="w-3.5 h-3.5" /></Link>}
                     {can.circulate && sp.f !== "disposed" && (r.is_checked_out
-                      ? <Link href={`/circulation?tab=in&nomor=${encodeURIComponent(r.asset_number)}`} className={ACT} title="Check-in" aria-label={`Check-in ${r.name}`}><ArrowLeftToLine className="w-3.5 h-3.5" /></Link>
-                      : <Link href={`/circulation?tab=out&nomor=${encodeURIComponent(r.asset_number)}`} className={ACT} title="Check-out" aria-label={`Check-out ${r.name}`}><ArrowRightFromLine className="w-3.5 h-3.5" /></Link>)}
+                      ? <Link href={`/circulation?tab=in&nomor=${encodeURIComponent(r.asset_number)}`} className={ACT} title="Pengembalian" aria-label={`Pengembalian ${r.name}`}><ArrowLeftToLine className="w-3.5 h-3.5" /></Link>
+                      : <Link href={`/circulation?tab=out&nomor=${encodeURIComponent(r.asset_number)}`} className={ACT} title="Serah terima" aria-label={`Serah terima ${r.name}`}><ArrowRightFromLine className="w-3.5 h-3.5" /></Link>)}
                     <Link href={`/labels?nomor=${encodeURIComponent(r.asset_number)}`} className={ACT} title="Cetak label" aria-label={`Cetak label ${r.name}`}><Tag className="w-3.5 h-3.5" /></Link>
                   </div></td>
                 </tr>

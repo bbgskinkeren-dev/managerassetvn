@@ -38,7 +38,7 @@ export function dueAgain(last: string | null, today: string, repeatDays: number)
 }
 
 export type BorrowerPlan = { groups: { person: Person; to: string; items: LoanItem[] }[]; noEmail: { person: string; count: number }[]; orphan: number };
-/** Kelompokkan pinjaman terlambat per peminjam. Hanya yang due_date < today. Peminjam tanpa email sah -> noEmail. */
+/** Kelompokkan pemakaian terlambat per pemakai. Hanya yang due_date < today. Pemakai tanpa email sah -> noEmail. */
 export function planBorrowers(loans: LoanItem[], people: Person[], today: string): BorrowerPlan {
   const byId = new Map(people.map((p) => [p.id, p]));
   const late = loans.filter((l) => isIso(l.dueDate) && l.dueDate < today);
@@ -65,15 +65,15 @@ const foot = (org: string) => `Pesan otomatis dari Asset Manager (${oneLine(org)
 export function renderBorrower(o: { org: string; person: string; items: LoanItem[]; today: string }): Pick<Mail, "subject" | "text" | "html"> {
   const n = o.items.length, shown = o.items.slice(0, MAXROWS), more = n - shown.length;
   const late = (d: string) => daysBetween(d, o.today);
-  const subject = cleanSubject(`[${o.org}] ${n} aset yang Anda pinjam sudah melewati jatuh tempo`);
+  const subject = cleanSubject(`[${o.org}] ${n} aset yang Anda pakai sudah melewati jatuh tempo`);
   const text = [
     `Halo ${oneLine(o.person)},`, "",
-    `Aset berikut masih tercatat Anda pinjam dan sudah melewati tanggal jatuh tempo. Mohon dikembalikan atau hubungi pengelola aset.`, "",
+    `Aset berikut masih tercatat Anda pakai dan sudah melewati tanggal jatuh tempo. Mohon dikembalikan atau hubungi pengelola aset.`, "",
     ...shown.map((i) => `- ${oneLine(i.assetNumber)} | ${oneLine(i.name)} | jatuh tempo ${idDate(i.dueDate)} (terlambat ${late(i.dueDate)} hari)`),
     ...(more > 0 ? [`... dan ${more} aset lain.`] : []), "", foot(o.org),
   ].join("\n");
   const rows = shown.map((i) => `<tr><td style="padding:6px 10px;border-bottom:1px solid #e2e8f0;font-family:monospace">${esc(i.assetNumber)}</td><td style="padding:6px 10px;border-bottom:1px solid #e2e8f0">${esc(i.name)}</td><td style="padding:6px 10px;border-bottom:1px solid #e2e8f0;white-space:nowrap">${idDate(i.dueDate)}</td><td style="padding:6px 10px;border-bottom:1px solid #e2e8f0;text-align:right">${late(i.dueDate)} hari</td></tr>`).join("");
-  const html = shell(o.org, `Halo ${esc(oneLine(o.person))},`, `<p>Aset berikut masih tercatat Anda pinjam dan sudah melewati tanggal jatuh tempo. Mohon dikembalikan atau hubungi pengelola aset.</p>` + table(["Nomor", "Aset", "Jatuh tempo", "Terlambat"], rows) + (more > 0 ? `<p>... dan ${more} aset lain.</p>` : ""));
+  const html = shell(o.org, `Halo ${esc(oneLine(o.person))},`, `<p>Aset berikut masih tercatat Anda pakai dan sudah melewati tanggal jatuh tempo. Mohon dikembalikan atau hubungi pengelola aset.</p>` + table(["Nomor", "Aset", "Jatuh tempo", "Terlambat"], rows) + (more > 0 ? `<p>... dan ${more} aset lain.</p>` : ""));
   return { subject, text, html };
 }
 
@@ -95,8 +95,8 @@ export function renderStaff(o: { org: string; data: StaffData; today: string; p:
   let html = "";
   const more = (n: number) => (n > MAXROWS ? `... dan ${n - MAXROWS} lainnya.` : "");
   if (d.overdue.length) {
-    t.push(`PINJAMAN TERLAMBAT (${d.overdue.length})`, ...cap(d.overdue).map((i) => `- ${oneLine(i.assetNumber)} | ${oneLine(i.name)} | ${oneLine(i.custodian)} | jatuh tempo ${idDate(i.dueDate)} (${daysBetween(i.dueDate, o.today)} hari)`)); if (more(d.overdue.length)) t.push(more(d.overdue.length)); t.push("");
-    html += `<h3 style="margin:18px 0 6px">Pinjaman terlambat (${d.overdue.length})</h3>` + table(["Nomor", "Aset", "Peminjam", "Jatuh tempo", "Terlambat"], cap(d.overdue).map((i) => row([esc(i.assetNumber), esc(i.name), esc(i.custodian), idDate(i.dueDate), `${daysBetween(i.dueDate, o.today)} hari`], [0])).join("")) + (more(d.overdue.length) ? `<p>${more(d.overdue.length)}</p>` : "");
+    t.push(`PEMAKAIAN TERLAMBAT (${d.overdue.length})`, ...cap(d.overdue).map((i) => `- ${oneLine(i.assetNumber)} | ${oneLine(i.name)} | ${oneLine(i.custodian)} | jatuh tempo ${idDate(i.dueDate)} (${daysBetween(i.dueDate, o.today)} hari)`)); if (more(d.overdue.length)) t.push(more(d.overdue.length)); t.push("");
+    html += `<h3 style="margin:18px 0 6px">Pemakaian terlambat (${d.overdue.length})</h3>` + table(["Nomor", "Aset", "Pemakai", "Jatuh tempo", "Terlambat"], cap(d.overdue).map((i) => row([esc(i.assetNumber), esc(i.name), esc(i.custodian), idDate(i.dueDate), `${daysBetween(i.dueDate, o.today)} hari`], [0])).join("")) + (more(d.overdue.length) ? `<p>${more(d.overdue.length)}</p>` : "");
   }
   if (d.service.length) {
     const lbl = (s: ServiceItem & { late: boolean }) => (s.late ? `terlambat ${daysBetween(s.dueOn, o.today)} hari` : s.dueOn === o.today ? "hari ini" : `${daysBetween(o.today, s.dueOn)} hari lagi`);

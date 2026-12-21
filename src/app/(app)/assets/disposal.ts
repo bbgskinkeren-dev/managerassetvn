@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { getCtx, lookup } from "@/lib/ctx";
 import { hariIni } from "@/lib/format";
 import { fail, done } from "@/lib/go";
+import { rpcMsg } from "@/lib/rpcMsg";
 import { bookValueOn, cleanDisposal } from "@/lib/disposal";
 
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -18,7 +19,7 @@ export async function disposeAsset(id: string, fd: FormData) {
   const { data: a } = await s.from("assets").select("*").eq("org_id", org.id).eq("id", id).is("deleted_at", null).maybeSingle();
   if (!a) fail("/assets", "Aset tidak ditemukan.");
   if (a.disposed_on) fail(`/assets/${id}`, "Aset sudah dilepas.");
-  if (a.is_checked_out) fail(`/assets/${id}`, "Aset masih dipinjam. Check-in dulu.");
+  if (a.is_checked_out) fail(`/assets/${id}`, "Aset masih dipakai. Lakukan pengembalian dulu.");
   const [pv, { data: set }] = await Promise.all([
     lookup(s, "picklist_values", [a.depreciation_method_id], "id,code"),
     s.from("org_settings").select("fiscal_year_end_month").eq("org_id", org.id).maybeSingle(),
@@ -28,7 +29,7 @@ export async function disposeAsset(id: string, fd: FormData) {
     p_org: org.id, p_asset: id, p_disposed_on: d.disposed_on, p_method: d.method, p_reason: d.reason,
     p_sale_price: d.sale_price, p_cost: d.cost, p_counterparty: d.counterparty, p_notes: d.notes, p_book_value: book,
   });
-  if (error) fail(back, error.message);
+  if (error) fail(back, rpcMsg(error.message));
   revalidatePath(`/assets/${id}`); revalidatePath("/assets"); revalidatePath("/");
   done(`/assets/${id}`, "Aset dilepas.");
 }
@@ -39,7 +40,7 @@ export async function reinstateAsset(id: string, fd: FormData) {
   if (!can.write) fail(`/assets/${id}`, "Peran Anda tidak boleh membatalkan pelepasan.");
   const comment = f(fd, "comment").trim().slice(0, 500) || null;
   const { error } = await s.rpc("reinstate_asset", { p_org: org.id, p_asset: id, p_comment: comment });
-  if (error) fail(`/assets/${id}`, error.message);
+  if (error) fail(`/assets/${id}`, rpcMsg(error.message));
   revalidatePath(`/assets/${id}`); revalidatePath("/assets"); revalidatePath("/");
   done(`/assets/${id}`, "Pelepasan dibatalkan. Aset aktif lagi.");
 }

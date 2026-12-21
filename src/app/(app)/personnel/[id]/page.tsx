@@ -20,7 +20,7 @@ export default async function PersonnelDetail({ params, searchParams }: { params
         {(held ?? []).length === 0 ? <Empty>Tidak memegang aset.</Empty> : (<ul className="space-y-2">{held!.map((a: any) => (
           <li key={a.id} className="p-3 bg-brand-shell rounded-2xl flex justify-between items-center"><div><Link href={`/assets/${a.id}`} className="font-bold text-sm hover:underline">{a.name}</Link><div className="text-[11px] text-brand-muted">{a.asset_number}</div></div>
             <Pill tone={a.due_date && a.due_date < today ? "rose" : "slate"}>{tgl(a.due_date)}</Pill></li>))}</ul>)}
-        {can.circulate && (held ?? []).length > 0 && <Link className="btn-lime mt-3" href="/circulation?tab=in">Check-in</Link>}
+        {can.circulate && (held ?? []).length > 0 && <Link className="btn-lime mt-3" href="/circulation?tab=in">Pengembalian</Link>}
       </section>
     </div>
     <div className="mt-5"><Attachments supabase={s} orgId={org.id} type="personnel" recordId={id} back={`/personnel/${id}`} canWrite={can.write} /></div></>);

@@ -5,7 +5,7 @@ import { ENTRY, buildReceipts, isKind, parseAt, type AgreementRow, type AssetRow
 import PrintButton from "@/components/PrintButton";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Struk", robots: { index: false } };
+export const metadata = { title: "Berita Acara", robots: { index: false } };
 
 const chunk = <T,>(a: T[], n: number) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
 async function byIds(s: any, table: string, cols: string, ids: (string | null)[]) {
@@ -41,7 +41,7 @@ export default async function Receipt({ searchParams }: { searchParams: Promise<
     new Map(locRows.map((l: any) => [l.id, l.name as string])), new Map((agrRows as AgreementRow[]).map((g) => [g.id, g])));
   if (!receipts.length) notFound();
   const set = setRes.data;
-  const title = kind === "out" ? "Struk Check-out" : "Struk Check-in";
+  const title = kind === "out" ? "Berita Acara Serah Terima" : "Berita Acara Pengembalian";
 
   return (
     <div className="bg-white text-slate-900 min-h-screen p-6 print:p-0">
@@ -63,7 +63,7 @@ export default async function Receipt({ searchParams }: { searchParams: Promise<
             <h1 className="text-xl font-extrabold mt-1">{title}</h1>
           </header>
           <dl className="grid grid-cols-[110px_1fr] gap-y-0.5 text-sm mb-3">
-            <dt className="text-slate-600">{kind === "out" ? "Peminjam" : "Dikembalikan oleh"}</dt><dd className="font-semibold">{r.personName}{r.personNumber ? ` (${r.personNumber})` : ""}</dd>
+            <dt className="text-slate-600">{kind === "out" ? "Pemakai" : "Dikembalikan oleh"}</dt><dd className="font-semibold">{r.personName}{r.personNumber ? ` (${r.personNumber})` : ""}</dd>
             <dt className="text-slate-600">Tanggal</dt><dd>{tglJam(r.at)}</dd>
             <dt className="text-slate-600">Petugas</dt><dd>{r.actor ?? "-"}</dd>
             {r.comments.length > 0 && (<><dt className="text-slate-600">Komentar</dt><dd className="whitespace-pre-line">{r.comments.join("; ")}</dd></>)}
@@ -83,7 +83,7 @@ export default async function Receipt({ searchParams }: { searchParams: Promise<
 
           {r.agreements.length > 0 && (
             <div className="mt-4 break-inside-avoid">
-              <h2 className="text-sm font-bold mb-1">Perjanjian pinjam</h2>
+              <h2 className="text-sm font-bold mb-1">Perjanjian pemakaian</h2>
               {r.agreements.map((g, i) => (
                 <div key={i} className="mb-2">
                   {r.agreements.length > 1 && <div className="text-[11px] font-semibold">{g.name}</div>}
@@ -91,9 +91,9 @@ export default async function Receipt({ searchParams }: { searchParams: Promise<
                 </div>))}
             </div>)}
 
-          <p className="text-[12px] mt-4">{kind === "out" ? "Dengan menandatangani struk ini, peminjam menyatakan telah menerima aset di atas dan setuju pada syarat yang berlaku." : "Dengan menandatangani struk ini, petugas menyatakan aset di atas telah diterima kembali."}</p>
+          <p className="text-[12px] mt-4">{kind === "out" ? "Dengan menandatangani berita acara ini, pemakai menyatakan telah menerima aset di atas dan setuju pada syarat yang berlaku." : "Dengan menandatangani berita acara ini, petugas menyatakan aset di atas telah diterima kembali."}</p>
           <div className="grid grid-cols-2 gap-10 mt-6 break-inside-avoid text-sm">
-            {[kind === "out" ? "Peminjam" : "Yang mengembalikan", "Petugas"].map((who, i) => (
+            {[kind === "out" ? "Pemakai" : "Yang mengembalikan", "Petugas"].map((who, i) => (
               <div key={i}><div className="text-slate-600">{who}</div><div className="h-20 border-b border-slate-800" />
                 <div className="mt-1 text-[12px]">{i === 0 ? r.personName : r.actor ?? ""}</div><div className="text-[11px] text-slate-600">Tanggal: ____ / ____ / ________</div></div>))}
           </div>

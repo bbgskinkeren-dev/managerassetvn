@@ -74,6 +74,6 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         {set.logo_path ? <div className="logo-paper bg-white border border-slate-200 rounded-2xl p-3 inline-block"><img src="/org-logo" alt="Logo perusahaan" className="h-16 w-auto max-w-[240px] object-contain" /></div> : <p className="text-sm text-brand-muted">Belum ada logo.</p>}
         <form action={uploadLogo} className="space-y-2"><input type="file" name="file" required accept="image/png,image/jpeg,image/webp" className="input !h-auto py-2" /><button className="btn-navy">{set.logo_path ? "Ganti logo" : "Unggah logo"}</button></form>
         {set.logo_path && <form action={removeLogo}><button className="btn-danger">Hapus logo</button></form>}
-        <p className="text-xs text-brand-muted">PNG, JPG, atau WebP, maks 1 MB (latar transparan paling rapi). Tampil di kop laporan cetak dan struk check-out/in.</p></section>)}
+        <p className="text-xs text-brand-muted">PNG, JPG, atau WebP, maks 1 MB (latar transparan paling rapi). Tampil di kop laporan cetak dan berita acara serah terima/pengembalian.</p></section>)}
     </div></>);
 }

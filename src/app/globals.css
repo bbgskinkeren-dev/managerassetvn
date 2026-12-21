@@ -5,6 +5,11 @@
 body { @apply bg-brand-outer text-brand-navy font-sans antialiased; }
 :focus-visible { outline: 3px solid #1A88B8; outline-offset: 3px; }
 
+/* Kolom angka: tanpa panah naik/turun (spinner). Ketik langsung. */
+input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; appearance: none; margin: 0; }
+
 @layer components {
   .card { @apply bg-white rounded-bento p-5 shadow-sm border border-slate-100; }
   .card-ice { @apply bg-brand-ice rounded-bento p-5 border border-sky-200/60; }
@@ -47,7 +52,8 @@ body { @apply bg-brand-outer text-brand-navy font-sans antialiased; }
 
 /* ---------------------------------------------------------------------
    Tema gelap (PRD 4.16). Hanya di dalam #theme-root (Shell): halaman cetak, struk, dan login tetap terang.
-   Kelas `theme-dark` dipasang oleh Shell (cookie `theme`) / ThemeSync (mode sistem).
+   Kelas `theme-dark` dipasang oleh Shell (cookie `theme`).
+   Catatan: gaya dari @apply (.label, .th, dst.) tidak kena override kelas utilitas; tulis di sini.
    --------------------------------------------------------------------- */
 .theme-dark { color-scheme: dark; background: #0B1020; color: #E7EBF7; }
 .theme-dark .bg-brand-shell, .theme-dark .hover\:bg-brand-shell\/60:hover { background-color: #131B35; }
@@ -100,3 +106,10 @@ body { @apply bg-brand-outer text-brand-navy font-sans antialiased; }
 .theme-dark input[type="checkbox"], .theme-dark input[type="radio"] { background-color: #0E1530; border-color: #4A588F; }
 .theme-dark input[type="checkbox"]:checked { background-color: #34499A; border-color: #34499A; }
 .theme-dark input[type="radio"]:checked { border-color: #8EA2FF; }
+
+/* kelas komponen (@apply) + sisa warna terang */
+.theme-dark .label, .theme-dark .th { color: #9AA6CB; }
+.theme-dark .text-slate-900 { color: #E7EBF7; }
+.theme-dark .bg-slate-50, .theme-dark .hover\:bg-slate-50:hover { background-color: #222D5A; }
+.theme-dark .bg-slate-200, .theme-dark .bg-brand-outer { background-color: #2A3566; }
+#theme-root.theme-dark .bg-brand-lime, #theme-root.theme-dark .btn-lime, #theme-root.theme-dark .bg-brand-lime .text-brand-navy { color: #11224D; }

@@ -23,8 +23,7 @@ export const CATALOG: Col[] = [
   { key: "purchase_price", label: "Harga beli", db: ["purchase_price"], sort: "purchase_price" },
   { key: "warranty_ends_on", label: "Garansi s.d.", db: ["warranty_ends_on"], sort: "warranty_ends_on" },
   { key: "next_service", label: "Servis berikutnya", db: ["next_service_due_on"], sort: "next_service_due_on" },
-  { key: "account_code", label: "Kode akun", db: ["account_code"], sort: "account_code" },
-  { key: "po_number", label: "No. PO", db: ["po_number"], sort: "po_number" },
+  { key: "po_number", label: "No. Pembelian", db: ["po_number"], sort: "po_number" },
 ];
 export const DEFAULT_KEYS = ["number", "name", "type", "location", "status", "custodian"];
 export const MAX_COLS = 40;

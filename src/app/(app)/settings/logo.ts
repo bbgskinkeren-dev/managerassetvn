@@ -20,7 +20,7 @@ export async function uploadLogo(fd: FormData) {
   const { error } = await supabase.from("org_settings").update({ logo_path: path }).eq("org_id", org.id);
   if (error) { await supabase.storage.from("org-files").remove([path]); fail(BACK, error.message); }
   if (cur?.logo_path) await supabase.storage.from("org-files").remove([cur.logo_path]); // gagal hapus lama = yatim, tidak fatal
-  revalidatePath(BACK); done(BACK, "Logo disimpan. Tampil di laporan cetak dan struk.");
+  revalidatePath(BACK); done(BACK, "Logo disimpan. Tampil di laporan cetak dan berita acara.");
 }
 
 export async function removeLogo() {

@@ -18,7 +18,7 @@ export async function getCtx() {
   const org = orgs.find((o) => o.id === wanted) ?? orgs[0];
   const can = {
     write: org.role === "admin" || org.role === "manager",   // CRUD data
-    circulate: org.role !== "viewer",                         // check-out/in, audit
+    circulate: org.role !== "viewer",                         // serah terima/pengembalian, audit
     admin: org.role === "admin",
   };
   return { supabase, user, org, orgs, can };

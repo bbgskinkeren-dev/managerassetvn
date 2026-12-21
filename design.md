@@ -31,6 +31,8 @@ Animasi: `slideUp` 0.4s `cubic-bezier(.16,1,.3,1)` saat halaman muncul.
 Plus Jakarta Sans. Judul halaman `text-2xl font-extrabold`; judul kartu `text-base font-bold`; label form `text-[11px] uppercase tracking-wider font-bold text-brand-muted`; badge `text-[10px] font-bold`.
 
 ## 4. Komponen (kelas di `globals.css`)
+Aturan: kolom angka (`type="number"`) tanpa panah naik/turun (CSS global) dan scroll mouse tidak mengubah nilai (`NoWheelNumber` di layout).
+
 | Kelas | Gaya |
 |---|---|
 | `.card` | putih, radius 24, border slate-100, shadow-sm, padding 20 |

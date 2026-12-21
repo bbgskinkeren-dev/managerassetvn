@@ -5,11 +5,13 @@ import { A4, plan, presetById } from "./labelLayout.ts";
 export class LabelError extends Error {}
 
 export type LabelItem = { number: string; name: string; url?: string };
-export type LabelOpts = { preset: string; start: number; org?: string; showName: boolean; showOrg: boolean; border: boolean; dx: number; dy: number; code?: "bar" | "qr" };
+/** Keterangan di bawah QR: none = tanpa keterangan; number = nomor; name = nomor + nama aset; full = nomor + nama + organisasi. */
+export type Caption = "none" | "number" | "name" | "full";
+export const CAPTIONS: Caption[] = ["none", "number", "name", "full"];
+export type LabelOpts = { preset: string; start: number; org?: string; caption: Caption; border: boolean; frame?: boolean; dx: number; dy: number };
 
 const PT = 72 / 25.4; // mm -> pt
-const MIN_MODULE_MM = 0.17; // di bawah ini pemindai sulit membaca
-const QUIET = 10; // zona sunyi (modul) kiri/kanan
+const MIN_CELL_MM = 0.25; // modul QR lebih kecil dari ini sulit terbaca kamera HP
 
 /** Hanya karakter yang bisa ditulis font standar PDF (WinAnsi); sisanya jadi "?". */
 export const safeText = (s: string) => s.replace(/[^\x20-\x7E\xA0-\xFF]/g, "?");
@@ -21,22 +23,29 @@ function fit(font: PDFFont, text: string, size: number, maxW: number): string {
   return t + "...";
 }
 
-/** Lebar Code 128 dalam modul (tanpa zona sunyi). Dipakai juga untuk cek muat/tidak. */
-export function code128Modules(text: string): number {
-  const bars = (bwipjs as any).raw("code128", text, {})[0].sbs as number[];
-  return bars.reduce((a, b) => a + b, 0);
+/** Bingkai pemindai: empat sudut siku tebal, ujung lengan melengkung (bentuk ikon "scan"). Kotak W x H, y ke bawah; ukuran lengan mengikuti lebar. */
+export function frameCornerPaths(W: number, H: number = W): string[] {
+  const A = 0.25 * W, T = 0.05 * W, C = 0.0625 * W; // panjang lengan, tebal, lebar potongan lengkung
+  const out: string[] = [];
+  for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+    const ox = sx === 1 ? 0 : W, oy = sy === 1 ? 0 : H; // titik sudut
+    const P = (x: number, y: number) => `${(ox + sx * x).toFixed(3)} ${(oy + sy * y).toFixed(3)}`;
+    out.push(`M ${P(0, 0)} L ${P(A, 0)} Q ${P(A - C * 0.45, T * 0.85)} ${P(A - C, T)} L ${P(T, T)} L ${P(T, A - C)} Q ${P(T * 0.85, A - C * 0.45)} ${P(0, A)} Z`);
+  }
+  return out;
 }
+const FRAME_QR = 0.86; // sisi QR (+ zona sunyi) relatif ke lebar bingkai; sisa = jarak ke bingkai (0,07 tiap sisi)
+const FRAME_BOTTOM = 0.06; // jarak keterangan terbawah ke tepi bingkai (relatif lebar)
 
 export async function renderLabels(items: LabelItem[], o: LabelOpts): Promise<Uint8Array> {
   const p = presetById(o.preset);
   if (!p) throw new LabelError("Ukuran kertas label tidak dikenal.");
   if (items.length === 0) throw new LabelError("Tidak ada label untuk dicetak.");
+  if (!CAPTIONS.includes(o.caption)) throw new LabelError("Pilihan keterangan tidak dikenal.");
 
   const pad = Math.min(1.8, p.w * 0.04);
   const inner = p.w - 2 * pad;
-  const qr = o.code === "qr";
-  const tooWide = qr ? [] : items.filter((i) => inner / (code128Modules(i.number) + 2 * QUIET) < MIN_MODULE_MM).map((i) => i.number);
-  if (tooWide.length) throw new LabelError(`Nomor terlalu panjang untuk label ${p.w} mm (barcode jadi terlalu rapat): ${[...new Set(tooWide)].slice(0, 5).join(", ")}. Pakai label lebih lebar atau nomor lebih pendek.`);
+  const scale = Math.min(1.8, Math.max(1, p.h / 30)); // label besar = huruf sedikit lebih besar
 
   const doc = await PDFDocument.create();
   const reg = await doc.embedFont(StandardFonts.Helvetica), bold = await doc.embedFont(StandardFonts.HelveticaBold);
@@ -48,7 +57,7 @@ export async function renderLabels(items: LabelItem[], o: LabelOpts): Promise<Ui
   const showBorder = o.border || !!p.cutLines;
   // garis potong/kalibrasi untuk SEMUA kotak di lembar yang dipakai (bukan hanya yang terisi)
   if (showBorder) {
-    const full = plan(slots[slots.length - 1].page * 0 + (slots[slots.length - 1].page + 1) * p.cols * p.rows, 1, p, o.dx, o.dy);
+    const full = plan((slots[slots.length - 1].page + 1) * p.cols * p.rows, 1, p, o.dx, o.dy);
     for (const s of full) page(s.page).drawRectangle({ x: s.x * PT, y: (A4.h - s.y - p.h) * PT, width: p.w * PT, height: p.h * PT, borderColor: rgb(0.75, 0.75, 0.75), borderWidth: 0.4 });
   }
 
@@ -56,49 +65,42 @@ export async function renderLabels(items: LabelItem[], o: LabelOpts): Promise<Ui
     const s = slots[i], pg = page(s.page);
     const X = (s.x + pad) * PT, W = inner * PT;
     const top = (A4.h - s.y - pad) * PT; // y pdf dari tepi atas isi label
-    const bottom = (A4.h - s.y - p.h + pad) * PT;
-    let y = top;
-    const NUM_H = 4.4 * PT, LINE_H = 3.4 * PT;
-    const barMin = 6 * PT;
-    let wantOrg = o.showOrg && !!o.org, wantName = o.showName;
-    const barH = () => y - bottom - NUM_H - (wantOrg ? LINE_H : 0) - (wantName ? LINE_H : 0);
-    if (barH() < barMin) wantOrg = false;
-    if (barH() < barMin) wantName = false;
-    y = top;
+    const H = (p.h - 2 * pad) * PT;
+    const m = (bwipjs as any).raw("qrcode", it.url ?? it.number, {})[0] as { pixs: number[]; pixx: number; pixy: number };
 
-    if (qr) {
-      // QR di kiri, teks di kanan. Isi QR = nomor aset saja (sama dengan barcode batang).
-      const H = top - bottom;
-      const size = Math.min(H, W * 0.48);
-      const m = (bwipjs as any).raw("qrcode", it.url ?? it.number, {})[0] as { pixs: number[]; pixx: number; pixy: number };
-      const cell = size / (m.pixx + 4); // 2 modul zona sunyi tiap sisi, ditambah padding label
-      if (cell / PT < 0.25) throw new LabelError(`Nomor terlalu panjang untuk QR di label ini: ${it.number}. Pakai label lebih besar.`);
-      const qx = X + 2 * cell, qy = bottom + (H - size) / 2 + size - 2 * cell;
-      m.pixs.forEach((on, k) => { if (on) pg.drawRectangle({ x: qx + (k % m.pixx) * cell, y: qy - (Math.floor(k / m.pixx) + 1) * cell, width: cell, height: cell, color: rgb(0, 0, 0) }); });
-      const tx = X + size + 1 * PT, tw = W - size - 1 * PT;
-      const lines = [
-        ...(o.showOrg && o.org ? [{ t: o.org, f: reg, s: 5.5 }] : []),
-        ...(o.showName ? [{ t: it.name, f: bold, s: 7 }] : []),
-        { t: it.number, f: reg, s: 8 },
-      ];
-      let ty = bottom + (H + lines.length * 3.6 * PT) / 2;
-      for (const l of lines) { pg.drawText(fit(l.f, safeText(l.t), l.s, tw), { x: tx, y: ty - 2.7 * PT, size: l.s, font: l.f, color: rgb(0, 0, 0) }); ty -= 3.6 * PT; }
-      return;
+    // Baris keterangan (atas ke bawah). Kalau QR jadi terlalu kecil, baris dibuang dari bawah: organisasi, nama, lalu nomor.
+    const all = [
+      { t: it.number, f: reg, s: 6.5 * scale },
+      ...(o.caption === "name" || o.caption === "full" ? [{ t: it.name, f: bold, s: 5.5 * scale }] : []),
+      ...(o.caption === "full" && o.org ? [{ t: o.org, f: reg, s: 4.8 * scale }] : []),
+    ];
+    let lines = o.caption === "none" ? [] : all;
+    const LH = (l: { s: number }) => l.s * 1.25;
+    const fr = !!o.frame, qrK = fr ? FRAME_QR : 1, inset0 = (1 - qrK) / 2; // inset0 = jarak QR ke bingkai (relatif lebar)
+    const capOf = (ls: typeof all) => ls.reduce((a, l) => a + LH(l), 0);
+    // fr: tinggi bingkai = lebar x (inset + QR + bawah) + keterangan; keterangan ada DI DALAM bingkai
+    const sizeFor = (ls: typeof all) => fr ? Math.min(W, (H - capOf(ls)) / (inset0 + qrK + FRAME_BOTTOM)) : Math.min(W, H - capOf(ls) - (ls.length ? 0.8 * PT : 0));
+    const cellOf = (size: number) => (size * qrK) / (m.pixx + 4); // 2 modul zona sunyi tiap sisi
+    while (lines.length && cellOf(sizeFor(lines)) / PT < MIN_CELL_MM) lines = lines.slice(0, -1);
+    const size = sizeFor(lines), cell = cellOf(size);
+    if (cell / PT < MIN_CELL_MM) throw new LabelError(`Nomor terlalu panjang untuk QR di label ini: ${it.number}. Pakai label lebih besar.`);
+
+    const capH = capOf(lines);
+    const inset = inset0 * size;
+    const frameH = fr ? size * (inset0 + qrK + (lines.length ? FRAME_BOTTOM : inset0)) + capH : size + capH + (lines.length ? 0.8 * PT : 0);
+    const boxTop = top - (H - frameH) / 2; // seluruh blok (bingkai/QR + keterangan) di tengah label
+    const bx = X + (W - size) / 2;
+    const qx = bx + inset + 2 * cell, qy = boxTop - inset - 2 * cell;
+    if (fr) for (const d of frameCornerPaths(size, frameH)) pg.drawSvgPath(d, { x: bx, y: boxTop, color: rgb(0, 0, 0), borderWidth: 0 });
+    m.pixs.forEach((on, k) => { if (on) pg.drawRectangle({ x: qx + (k % m.pixx) * cell, y: qy - (Math.floor(k / m.pixx) + 1) * cell, width: cell, height: cell, color: rgb(0, 0, 0) }); });
+
+    let ty = fr ? boxTop - inset - size * qrK : boxTop - size - (lines.length ? 0.8 * PT : 0);
+    const tw = fr ? size - 2 * inset : W;
+    for (const l of lines) {
+      const t = fit(l.f, safeText(l.t), l.s, tw);
+      pg.drawText(t, { x: X + (W - l.f.widthOfTextAtSize(t, l.s)) / 2, y: ty - l.s * 0.95, size: l.s, font: l.f, color: rgb(0, 0, 0) });
+      ty -= LH(l);
     }
-
-    if (wantOrg) { const t = fit(reg, safeText(o.org!), 5.5, W); pg.drawText(t, { x: X + (W - reg.widthOfTextAtSize(t, 5.5)) / 2, y: y - 5.5 * 0.9, size: 5.5, font: reg, color: rgb(0.35, 0.35, 0.4) }); y -= LINE_H; }
-    if (wantName) { const t = fit(bold, safeText(it.name), 7, W); pg.drawText(t, { x: X + (W - bold.widthOfTextAtSize(t, 7)) / 2, y: y - 7 * 0.9, size: 7, font: bold, color: rgb(0, 0, 0) }); y -= LINE_H; }
-
-    // barcode vektor: sbs = lebar bar, spasi, bar, spasi... mulai dari bar
-    const bars = (bwipjs as any).raw("code128", it.number, {})[0].sbs as number[];
-    const total = bars.reduce((a: number, b: number) => a + b, 0) + 2 * QUIET;
-    const mod = W / total;
-    const bh = y - bottom - NUM_H;
-    let cx = X + QUIET * mod;
-    bars.forEach((w, k) => { if (k % 2 === 0) pg.drawRectangle({ x: cx, y: bottom + NUM_H, width: w * mod, height: bh, color: rgb(0, 0, 0) }); cx += w * mod; });
-
-    const txt = fit(reg, safeText(it.number), 8, W);
-    pg.drawText(txt, { x: X + (W - reg.widthOfTextAtSize(txt, 8)) / 2, y: bottom + 1.0 * PT, size: 8, font: reg, color: rgb(0, 0, 0) });
   });
   return doc.save();
 }

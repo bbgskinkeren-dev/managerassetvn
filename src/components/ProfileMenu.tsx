@@ -1,10 +1,10 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Building2, LogOut, Sun, Moon, Monitor } from "lucide-react";
+import { Building2, LogOut, Moon, Star } from "lucide-react";
 import Link from "next/link";
 import { THEMES, THEME_LABEL, type Theme } from "@/lib/theme";
 
-const THEME_ICON = { light: Sun, dark: Moon, system: Monitor } as const;
+const THEME_ICON = { light: Star, dark: Moon } as const;
 
 // Satu tombol bulat (inisial). Klik: kartu berisi email, peran, organisasi, dan tombol Keluar.
 export default function ProfileMenu({ email, role, orgName, signOutAction, theme, setThemeAction, canPick }: { canPick: boolean; email: string; role: string; orgName: string; signOutAction: () => void | Promise<void>; theme: Theme; setThemeAction: (fd: FormData) => void | Promise<void> }) {
@@ -25,15 +25,12 @@ export default function ProfileMenu({ email, role, orgName, signOutAction, theme
       {open && (
         <div role="menu" className="absolute right-0 top-[50px] z-50 w-64 bg-white rounded-2xl border border-slate-200/70 shadow-[0_16px_40px_-12px_rgba(17,34,77,0.35)] p-3 space-y-2">
           <div className="px-1"><div className="text-sm font-bold break-all">{email}</div><div className="text-xs text-brand-muted">{role} | {orgName}</div></div>
-          <form action={setThemeAction} aria-label="Tema tampilan">
-            <div className="label px-1">Tema</div>
-            <div className="flex gap-1 p-1 rounded-xl bg-brand-shell">
-              {THEMES.map((t) => { const Icon = THEME_ICON[t]; const on = theme === t; return (
-                <button key={t} name="theme" value={t} aria-pressed={on} title={THEME_LABEL[t]}
-                  className={`flex-1 h-9 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1.5 transition-colors motion-reduce:transition-none ${on ? "bg-brand-navy text-white shadow-sm" : "hover:bg-slate-200"}`}>
-                  <Icon className="w-3.5 h-3.5" />{t === "system" ? "Sistem" : THEME_LABEL[t]}
-                </button>); })}
-            </div>
+          <form action={setThemeAction} aria-label="Tema tampilan" className="flex justify-center gap-2">
+            {THEMES.map((t) => { const Icon = THEME_ICON[t]; const on = theme === t; return (
+              <button key={t} name="theme" value={t} aria-pressed={on} aria-label={`Tema ${THEME_LABEL[t].toLowerCase()}`} title={THEME_LABEL[t]}
+                className={`w-10 h-10 rounded-full grid place-items-center transition-colors motion-reduce:transition-none ${on ? "bg-brand-navy text-brand-lime shadow-sm" : "bg-brand-shell hover:bg-slate-200"}`}>
+                <Icon className="w-4 h-4" />
+              </button>); })}
           </form>
           {canPick && (
             <Link href="/pilih" role="menuitem" className="w-full h-10 rounded-xl bg-brand-shell hover:bg-slate-200 text-sm font-bold flex items-center justify-center gap-2"><Building2 className="w-4 h-4" /> Perusahaan</Link>

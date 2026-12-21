@@ -1,5 +1,5 @@
 import { getCtx } from "@/lib/ctx";
-import { LabelError, renderLabels, type LabelItem } from "@/lib/label";
+import { CAPTIONS, LabelError, renderLabels, type Caption, type LabelItem } from "@/lib/label";
 import { assetFromScan } from "@/lib/scan";
 import { presetById } from "@/lib/labelLayout";
 import { hariIni } from "@/lib/format";
@@ -51,8 +51,8 @@ export async function POST(req: Request) {
     if (!assets.length) return text("Tidak ada aset di pilihan itu.", 422);
   } else return text("Sumber tidak dikenal.");
 
-  // QR: isi link halaman publik. Aset yang halaman publiknya dimatikan tetap berisi nomor saja.
-  if (fd.get("code") === "qr") {
+  // QR (satu-satunya jenis kode): isi link halaman publik. Aset yang halaman publiknya dimatikan tetap berisi nomor saja.
+  {
     const base = (process.env.NEXT_PUBLIC_APP_URL || new URL(req.url).origin).replace(/\/+$/, "");
     const links = new Map<string, string>();
     for (let i = 0; i < assets.length; i += 200) {
@@ -70,8 +70,8 @@ export async function POST(req: Request) {
 
   try {
     const pdf = await renderLabels(items, {
-      preset, code: fd.get("code") === "qr" ? "qr" : "bar", start: int(fd.get("start"), 1, 1, 1000), org: org.name,
-      showName: fd.get("show_name") === "on", showOrg: fd.get("show_org") === "on", border: fd.get("border") === "on",
+      preset, start: int(fd.get("start"), 1, 1, 1000), org: org.name,
+      caption: (CAPTIONS as string[]).includes(String(fd.get("caption"))) ? (String(fd.get("caption")) as Caption) : "number", border: fd.get("border") === "on", frame: fd.get("frame") === "on",
       dx: mm(fd.get("dx")), dy: mm(fd.get("dy")),
     });
     return new Response(Buffer.from(pdf), { headers: { "Content-Type": "application/pdf", "Content-Disposition": `inline; filename="label-aset-${hariIni()}.pdf"`, "Cache-Control": "no-store", "X-Label-Count": String(items.length) } });

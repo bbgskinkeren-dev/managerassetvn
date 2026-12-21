@@ -22,7 +22,7 @@ async function addLoan(fd: FormData) {
   "use server"; const { supabase, org } = await guard();
   let v; try { v = cleanLoan(g(fd)); } catch (e) { fail(BACK, e instanceof AgreementError ? e.message : "Input tidak valid."); }
   const { error } = await supabase.from("loan_agreements").insert({ org_id: org.id, ...v! });
-  if (error) fail(BACK, dbErr(error)); revalidatePath(BACK); done(BACK, "Perjanjian pinjam ditambahkan.");
+  if (error) fail(BACK, dbErr(error)); revalidatePath(BACK); done(BACK, "Perjanjian pemakaian ditambahkan.");
 }
 async function saveLoan(id: string, fd: FormData) {
   "use server"; const { supabase, org } = await guard();
@@ -88,10 +88,10 @@ export default async function Agreements({ searchParams }: { searchParams: Promi
     <Field label="Catatan"><textarea name="notes" rows={2} defaultValue={r?.notes ?? ""} maxLength={2000} className="input" /></Field>
   </>);
   return (<>
-    <PageHead title="Perjanjian dan kontrak" sub="Template perjanjian pinjam dan kontrak servis. Dipilih di form aset." action={<Link href="/master" className="btn-ghost">Master data</Link>} /><Flash sp={sp} />
+    <PageHead title="Perjanjian dan kontrak" sub="Template perjanjian pemakaian dan kontrak servis. Dipilih di form aset." action={<Link href="/master" className="btn-ghost">Master data</Link>} /><Flash sp={sp} />
     <div className="grid lg:grid-cols-2 gap-5">
-      <section className="card space-y-3"><h2 className="font-bold">Perjanjian pinjam</h2>
-        <p className="text-xs text-brand-muted">Teks syarat peminjaman (maks {LOAN_BODY_MAX} karakter). Tampil di detail aset; akan dicetak di struk check-out (Fase 2H).</p>
+      <section className="card space-y-3"><h2 className="font-bold">Perjanjian pemakaian</h2>
+        <p className="text-xs text-brand-muted">Teks syarat pemakaian (maks {LOAN_BODY_MAX} karakter). Tampil di detail aset; akan dicetak di berita acara serah terima (Fase 2H).</p>
         {can.write && (<form action={addLoan} className="space-y-2 border-b border-slate-100 pb-3">
           <Field label="Nama"><input name="name" required maxLength={120} className="input" /></Field>
           <Field label="Teks perjanjian"><textarea name="body" rows={4} maxLength={LOAN_BODY_MAX} className="input" /></Field>

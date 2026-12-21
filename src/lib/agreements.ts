@@ -1,4 +1,4 @@
-// Perjanjian pinjam + kontrak servis (2D). Murni.
+// Perjanjian pemakaian + kontrak servis (2D). Murni.
 export class AgreementError extends Error {}
 export type Getter = (k: string) => string | null;
 

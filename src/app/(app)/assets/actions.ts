@@ -33,11 +33,11 @@ function payload(fd: FormData, back: string) {
     manufacturer: str(fd, "manufacturer"), brand: str(fd, "brand"), model: str(fd, "model"), serial_number: str(fd, "serial_number"),
     status_id: str(fd, "status_id"), condition_id: str(fd, "condition_id"), notes: str(fd, "notes"),
     include_in_audit: fd.get("include_in_audit") === "on",
-    vendor_id: str(fd, "vendor_id"), account_code: str(fd, "account_code"), po_number: str(fd, "po_number"),
+    vendor_id: str(fd, "vendor_id"), po_number: str(fd, "po_number"),
     ...numbers(fd, back),
     purchased_on: str(fd, "purchased_on"), in_service_on: str(fd, "in_service_on"), warranty_ends_on: str(fd, "warranty_ends_on"),
     depreciation_method_id: str(fd, "depreciation_method_id"),
-    loan_agreement_id: str(fd, "loan_agreement_id"), service_agreement_id: str(fd, "service_agreement_id"),
+    loan_agreement_id: str(fd, "loan_agreement_id"),
   };
 }
 
@@ -69,7 +69,7 @@ export async function deleteAsset(id: string) {
   const { supabase, org, can } = await getCtx();
   if (!can.write) fail(`/assets/${id}`, "Peran Anda tidak boleh menghapus aset.");
   const { data: a } = await supabase.from("assets").select("is_checked_out").eq("id", id).eq("org_id", org.id).maybeSingle();
-  if (a?.is_checked_out) fail(`/assets/${id}`, "Aset masih dipinjam. Check-in dulu.");
+  if (a?.is_checked_out) fail(`/assets/${id}`, "Aset masih dipakai. Lakukan pengembalian dulu.");
   const { error } = await supabase.from("assets").update({ deleted_at: new Date().toISOString() }).eq("org_id", org.id).eq("id", id);
   if (error) fail(`/assets/${id}`, error.message);
   revalidatePath("/assets");

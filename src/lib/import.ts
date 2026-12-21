@@ -19,7 +19,7 @@ export const SPECS: Record<Kind, { title: string; table: string; numberField: st
       r("Tipe", "asset_type_id", "asset_types", "Komputer"), r("Lokasi", "location_id", "locations", "Kantor Pusat"),
       t("Pabrikan", "manufacturer"), t("Merek", "brand", "Lenovo"), t("Model", "model", "ThinkPad E14"), t("Nomor Seri", "serial_number", "SN123456"),
       r("Status", "status_id", "status", "Aktif"), r("Kondisi", "condition_id", "condition", "Baik"), t("Catatan", "notes"),
-      r("Vendor", "vendor_id", "vendors"), t("Kode Akun", "account_code"), t("Nomor PO", "po_number"),
+      r("Vendor", "vendor_id", "vendors"), t("Nomor Pembelian", "po_number"),
       m("Harga Beli", "purchase_price", "15000000"), m("Nilai Pasar", "market_value"), m("Nilai Sisa", "scrap_value", "1500000"),
       d("Tanggal Beli", "purchased_on", "2026-01-15"), d("Mulai Dipakai", "in_service_on", "2026-01-20"), d("Garansi Berakhir", "warranty_ends_on", "2028-01-15"),
       n("Masa Manfaat (tahun)", "recovery_period_years", "5"), r("Metode Depresiasi", "depreciation_method_id", "method"),

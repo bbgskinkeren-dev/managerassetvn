@@ -4,7 +4,7 @@ import CustomInputs, { type CIn } from "@/components/CustomInputs";
 import ScanButton from "@/components/ScanButton";
 
 type Opt = { id: string; label: string };
-export type AssetOpts = { types: Opt[]; locations: Opt[]; status: Opt[]; condition: Opt[]; vendors: Opt[]; methods: Opt[]; loanAgreements: Opt[]; serviceAgreements: Opt[] };
+export type AssetOpts = { types: Opt[]; locations: Opt[]; status: Opt[]; condition: Opt[]; vendors: Opt[]; methods: Opt[]; loanAgreements: Opt[] };
 
 export default function AssetForm({ action, opts, a, submit, custom = [] }: { action: (fd: FormData) => void; opts: AssetOpts; a?: any; submit: string; custom?: CIn[] }) {
   const v = (k: string) => a?.[k] ?? "";
@@ -33,9 +33,8 @@ export default function AssetForm({ action, opts, a, submit, custom = [] }: { ac
       <section className="card lg:col-span-5 space-y-3">
         <h2 className="font-bold">Keuangan</h2>
         <Field label="Vendor"><Select name="vendor_id" options={opts.vendors} value={a?.vendor_id} /></Field>
+        <Field label="No. Pembelian"><input name="po_number" defaultValue={v("po_number")} className="input" /></Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Kode akun"><input name="account_code" defaultValue={v("account_code")} className="input" /></Field>
-          <Field label="No. PO"><input name="po_number" defaultValue={v("po_number")} className="input" /></Field>
           <Field label="Harga beli (Rp)"><input name="purchase_price" inputMode="decimal" defaultValue={v("purchase_price")} className="input" /></Field>
           <Field label="Nilai pasar (Rp)"><input name="market_value" inputMode="decimal" defaultValue={v("market_value")} className="input" /></Field>
           <Field label="Nilai sisa (Rp)"><input name="scrap_value" inputMode="decimal" defaultValue={v("scrap_value")} className="input" /></Field>
@@ -45,9 +44,8 @@ export default function AssetForm({ action, opts, a, submit, custom = [] }: { ac
           <Field label="Akhir garansi"><DateField name="warranty_ends_on" defaultValue={v("warranty_ends_on")} /></Field>
         </div>
         <Field label="Metode depresiasi"><Select name="depreciation_method_id" options={opts.methods} value={a?.depreciation_method_id} /></Field>
-        <div className="grid sm:grid-cols-2 gap-3 border-t border-slate-100 pt-3">
-          <Field label="Perjanjian pinjam"><Select name="loan_agreement_id" options={opts.loanAgreements} value={a?.loan_agreement_id} /></Field>
-          <Field label="Kontrak servis"><Select name="service_agreement_id" options={opts.serviceAgreements} value={a?.service_agreement_id} /></Field>
+        <div className="border-t border-slate-100 pt-3">
+          <Field label="Perjanjian pemakaian"><Select name="loan_agreement_id" options={opts.loanAgreements} value={a?.loan_agreement_id} /></Field>
         </div>
         <button className="btn-navy w-full mt-2">{submit}</button>
       </section>

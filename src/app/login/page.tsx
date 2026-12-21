@@ -12,7 +12,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
           <div className="w-[46px] h-[46px] rounded-full bg-white/10 flex items-center justify-center"><Zap className="w-5 h-5 text-brand-lime fill-brand-lime" /></div>
           <div className="relative">
             <h1 className="text-3xl font-extrabold leading-tight">Semua aset perusahaan,<br />satu tempat.</h1>
-            <p className="text-sm text-slate-200 mt-2">Catat, pinjamkan, audit, dan susutkan aset. Banyak perusahaan, data terpisah penuh.</p>
+            <p className="text-sm text-slate-200 mt-2">Catat, serahkan, audit, dan susutkan aset. Banyak perusahaan, data terpisah penuh.</p>
           </div>
         </div>
         <div className="flex flex-col gap-4">

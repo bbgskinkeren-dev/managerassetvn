@@ -14,7 +14,7 @@ export default async function Labels({ searchParams }: { searchParams: Promise<{
   const source = sp.type ? "type" : sp.loc ? "loc" : "nums";
   return (
     <>
-      <PageHead title="Label barcode" sub="Cetak label barcode atau QR dari nomor aset di kertas A4 (stiker atau HVS biasa)." />
+      <PageHead title="Label QR" sub="Cetak label QR aset di kertas A4 (stiker atau HVS biasa). Scan QR membuka halaman data aset." />
       <LabelForm types={m(t)} locations={m(l)} init={{ source, nums: sp.nomor ?? "", type: sp.type ?? "", loc: sp.loc ?? "" }} />
     </>
   );

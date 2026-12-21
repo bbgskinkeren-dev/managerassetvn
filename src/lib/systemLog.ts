@@ -2,7 +2,7 @@
 
 const SUBJECT: Record<string, string> = {
   asset: "Aset", personnel: "Personel", vendor: "Vendor", type: "Tipe aset", location: "Lokasi", group: "Grup personel",
-  loan_agreement: "Perjanjian pinjam", service_agreement: "Kontrak servis", member: "Anggota", invite: "Undangan",
+  loan_agreement: "Perjanjian pemakaian", service_agreement: "Kontrak servis", member: "Anggota", invite: "Undangan",
   settings: "Pengaturan", log: "Log",
 };
 const ACTION: Record<string, string> = {

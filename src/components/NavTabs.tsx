@@ -8,7 +8,7 @@ const TABS = [
   { href: "/assets", label: "Aset", icon: Package },
   { href: "/personnel", label: "Personel", icon: Users },
   { href: "/vendors", label: "Vendor", icon: Store },
-  { href: "/circulation", label: "Check-out/in", icon: ArrowLeftRight },
+  { href: "/circulation", label: "Serah Terima", icon: ArrowLeftRight },
   { href: "/audit", label: "Audit", icon: ClipboardCheck },
   { href: "/depreciation", label: "Depresiasi", icon: Calculator },
   { href: "/service", label: "Servis", icon: Wrench },
@@ -27,7 +27,7 @@ export default function NavTabs({ role }: { role: string }) {
         // Lebar slot aktif TETAP (bukan menurut panjang label): total lebar menu konstan, posisi menu tidak bergeser.
         return (
           <Link key={href} href={href} title={label} aria-label={label} aria-current={on ? "page" : undefined}
-            className={`shrink-0 h-[42px] rounded-full overflow-hidden flex items-center justify-center gap-2 text-xs font-semibold whitespace-nowrap transition-[width,background-color,color,box-shadow] duration-300 ease-out motion-reduce:transition-none ${on ? "w-[128px] bg-brand-navy text-white shadow-[0_2px_8px_-1px_rgba(17,34,77,0.45)]" : "w-[42px] bg-white text-brand-navy hover:bg-slate-100"}`}>
+            className={`shrink-0 h-[42px] rounded-full overflow-hidden flex items-center justify-center gap-2 text-xs font-semibold whitespace-nowrap transition-[width,background-color,color,box-shadow] duration-300 ease-out motion-reduce:transition-none ${on ? "w-[128px] bg-brand-navy text-white shadow-[0_0_10px_rgba(17,34,77,0.38)]" : "w-[42px] bg-white text-brand-navy hover:bg-slate-100 hover:shadow-[0_0_12px_rgba(17,34,77,0.22)]"}`}>
             <Icon className={`w-4 h-4 shrink-0 ${on ? "text-brand-lime" : ""}`} />
             <span className={`truncate transition-opacity duration-300 motion-reduce:transition-none ${on ? "opacity-100 max-w-[78px]" : "opacity-0 w-0 max-w-0"}`}>{label}</span>
           </Link>

@@ -35,7 +35,7 @@ export default async function Home() {
         <span className="relative bg-white/10 backdrop-blur-md px-3 py-1 rounded-full text-[11px] font-semibold border border-white/15 w-fit">{org.name}</span>
         <div className="relative">
           <div className="text-5xl tracking-tight flex items-baseline gap-2"><span className="font-bold">{total}</span><span className="text-2xl font-normal text-slate-200">Aset</span></div>
-          <p className="text-xs text-slate-200 mt-1">{inHand} tersedia - {out} sedang dipinjam</p>
+          <p className="text-xs text-slate-200 mt-1">{inHand} tersedia - {out} sedang dipakai</p>
         </div>
         <Link href="/assets/new" className="relative w-full bg-white hover:bg-slate-50 text-brand-navy p-1.5 pl-5 rounded-full flex items-center justify-between shadow-lg font-bold text-xs">
           <span>Tambah Aset Baru</span>
@@ -46,7 +46,7 @@ export default async function Home() {
       <section className="lg:col-span-4 card space-y-4">
         <h2 className="text-base font-bold">Ringkasan</h2>
         <div className="grid grid-cols-2 gap-3">
-          <Stat label="Sedang dipinjam" value={out} />
+          <Stat label="Sedang dipakai" value={out} />
           <Stat label="Terlambat kembali" value={overdue} tone={overdue ? "text-rose-600" : ""} />
           <Stat label={`Audit > ${AUDIT_DAYS} hari`} value={auditLate} tone={auditLate ? "text-amber-600" : ""} />
           <Stat label="Personel / Vendor" value={`${people} / ${vendors}`} />

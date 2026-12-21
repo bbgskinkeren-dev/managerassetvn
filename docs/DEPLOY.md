@@ -63,32 +63,32 @@ Setup:
 4. `SUPABASE_SERVICE_ROLE_KEY` MELEWATI RLS. Jangan pernah diberi awalan `NEXT_PUBLIC_`, jangan di-commit.
 
 Aturan kirim:
-- Peminjam: tiap peminjam satu email berisi semua aset terlambatnya (jatuh tempo < hari ini, zona waktu org). Diulang tiap N hari (default 7). Personel tanpa email valid dilewati.
-- Staf (admin + pengelola aset): ringkasan harian (pinjaman terlambat, servis terlambat + X hari ke depan, garansi berakhir dalam Y hari). Tidak dikirim bila kosong. Maks 1 per penerima per hari.
+- Pemakai: tiap pemakai satu email berisi semua aset terlambatnya (jatuh tempo < hari ini, zona waktu org). Diulang tiap N hari (default 7). Personel tanpa email valid dilewati.
+- Staf (admin + pengelola aset): ringkasan harian (pemakaian terlambat, servis terlambat + X hari ke depan, garansi berakhir dalam Y hari). Tidak dikirim bila kosong. Maks 1 per penerima per hari.
 - Maks 300 email atau 45 detik per jalan; sisanya jalan berikutnya. Kirim gagal = tidak dicatat, dicoba lagi besok.
 
 Uji manual:
 - [ ] `/settings/reminders` (admin): status server tiga-tiganya "siap".
 - [ ] Klik "Kirim email uji ke saya": email masuk (subjek diawali [UJI]). Cek tampilan di Gmail HP.
-- [ ] Buat pinjaman terlambat untuk personel ber-email (due_date kemarin), aktifkan pengingat, panggil cron manual: `curl -H "Authorization: Bearer $CRON_SECRET" https://<domain>/api/cron/reminders` -> JSON `ok:true`, email peminjam + staf masuk. Tanpa header = 401.
+- [ ] Buat pemakaian terlambat untuk personel ber-email (due_date kemarin), aktifkan pengingat, panggil cron manual: `curl -H "Authorization: Bearer $CRON_SECRET" https://<domain>/api/cron/reminders` -> JSON `ok:true`, email pemakai + staf masuk. Tanpa header = 401.
 - [ ] Panggil lagi segera: `sent:0`, tidak ada email ganda. Tabel "Terkirim terakhir" terisi.
 - [ ] Matikan "Aktifkan": panggilan berikutnya tidak mengirim apa pun untuk org itu.
 - [ ] Org lain (user lain): data dan email tidak bocor lintas org.
 - [ ] Operator/viewer tidak bisa membuka `/settings/reminders`; manager hanya baca.
 
-## 9. Uji manual Fase 2D (perjanjian pinjam + kontrak servis)
+## 9. Uji manual Fase 2D (perjanjian pemakaian + kontrak servis)
 - [ ] Jalankan `0004_agreements.sql` setelah 0003.
-- [ ] `/master` > "Perjanjian dan kontrak" (admin/manager): tambah perjanjian pinjam (nama + teks), ubah, buka ulang: isi tersimpan, baris baru tetap.
+- [ ] `/master` > "Perjanjian dan kontrak" (admin/manager): tambah perjanjian pemakaian (nama + teks), ubah, buka ulang: isi tersimpan, baris baru tetap.
 - [ ] Nama perjanjian sama (beda huruf besar) ditolak. Teks > 4096 karakter ditolak.
 - [ ] Tambah kontrak servis lengkap (nomor, deskripsi, vendor, tanggal berakhir). Nomor sama ditolak; beberapa kontrak tanpa nomor boleh.
-- [ ] Ubah aset: dropdown "Perjanjian pinjam" dan "Kontrak servis" terisi; simpan; detail aset menampilkan nama + "Lihat teks"; kontrak menampilkan lencana tanggal (merah bila lewat, kuning bila <= 30 hari).
+- [ ] Ubah aset: dropdown "Perjanjian pemakaian" dan "Kontrak servis" terisi; simpan; detail aset menampilkan nama + "Lihat teks"; kontrak menampilkan lencana tanggal (merah bila lewat, kuning bila <= 30 hari).
 - [ ] Hapus perjanjian/kontrak yang dipakai aset: ditolak, pesan menyebut jumlah aset. Lepas dari aset, hapus lagi: berhasil.
 - [ ] Operator/viewer: daftar terbaca, tanpa form tambah/ubah/hapus. User org lain tidak melihat apa pun.
 
 ## 10. Uji manual Fase 2H (struk check-out / check-in)
 - [ ] Jalankan `0005_receipts.sql` setelah 0004 (tambah `asset_history.due_on`, ganti fungsi `checkout_assets`).
-- [ ] Beri satu aset sebuah perjanjian pinjam (teks tidak kosong). `/circulation` > Check-out 2 aset (satu ber-perjanjian, satu tidak) ke satu personel dengan jatuh tempo. Muncul tombol "Cetak struk".
-- [ ] Struk terbuka di tab baru: header organisasi, peminjam + nomor, tanggal, petugas, tabel aset (nomor, nama, no. seri, jatuh tempo, lokasi), teks perjanjian DI ATAS kolom tanda tangan, dua kolom tanda tangan. Cetak A4 portrait: muat satu halaman, tombol tidak ikut tercetak.
+- [ ] Beri satu aset sebuah perjanjian pemakaian (teks tidak kosong). `/circulation` > Check-out 2 aset (satu ber-perjanjian, satu tidak) ke satu personel dengan jatuh tempo. Muncul tombol "Cetak struk".
+- [ ] Struk terbuka di tab baru: header organisasi, pemakai + nomor, tanggal, petugas, tabel aset (nomor, nama, no. seri, jatuh tempo, lokasi), teks perjanjian DI ATAS kolom tanda tangan, dua kolom tanda tangan. Cetak A4 portrait: muat satu halaman, tombol tidak ikut tercetak.
 - [ ] Dua aset dengan perjanjian SAMA: teks tampil sekali. Dua perjanjian beda: tampil dua, masing-masing bernama.
 - [ ] Check-in massal aset dari dua personel berbeda: tombol struk membuka dua struk (satu per personel, tiap struk satu halaman). Struk check-in tanpa jatuh tempo dan tanpa teks perjanjian.
 - [ ] Detail aset > Riwayat: entri Check-out/Check-in punya tautan "Struk" (cetak ulang). Jatuh tempo pada struk lama tetap sama walau aset sudah dikembalikan.
@@ -134,7 +134,7 @@ Tanpa migrasi baru. Wajib HTTPS (Vercel otomatis) atau `localhost`; di HTTP bias
 
 ## 14. Uji manual Fase 3A (pelepasan aset)
 - [ ] Jalankan `0008_disposal.sql` setelah 0007 (tambah `assets.disposed_on`, tabel `asset_disposals`, RPC `dispose_asset` + `reinstate_asset`, ganti `checkout_assets` dan `add_audit`).
-- [ ] Detail aset (admin/manager): tombol "Lepas aset" muncul. Aset yang sedang dipinjam: tombol tidak ada; buka `/assets/<id>/dispose` langsung -> dialihkan dengan pesan "masih dipinjam".
+- [ ] Detail aset (admin/manager): tombol "Lepas aset" muncul. Aset yang sedang dipakai: tombol tidak ada; buka `/assets/<id>/dispose` langsung -> dialihkan dengan pesan "masih dipakai".
 - [ ] Form: nilai buku hari ini tampil (aset tanpa harga beli: "Tidak diketahui"). Pilih Dijual, harga jual `1.500.000`, biaya `50.000`, pembeli: simpan. Detail aset menampilkan banner "Dilepas", harga jual Rp 1.500.000 (BUKAN 1.500), biaya, nilai buku, untung/rugi.
 - [ ] Metode Dihibahkan + harga jual terisi: ditolak dengan pesan. Tanggal besok: ditolak. Biaya negatif: ditolak.
 - [ ] Aset dilepas: tombol Check-out/Ubah/Lepas hilang; panel servis tidak bisa tambah. `/circulation` check-out nomor itu: ditolak "sudah dilepas". `/audit`: nomor itu masuk daftar "tidak ditemukan".
@@ -195,15 +195,14 @@ Env: `SUPABASE_SERVICE_ROLE_KEY` dan `CRON_SECRET` (sudah ada dari 2C). Tanpa en
 - [ ] Filter jenis, cari (nomor aset / nama pengguna), rentang tanggal (hari WIB), halaman 2 (50 baris per halaman) bekerja bersama.
 - [ ] "Hapus log lama": isi 10 ditolak; isi 90 menghapus yang lebih tua dari 90 hari; baris "Log dihapus permanen" tercatat.
 - [ ] Aksi dari cron/API (mis. pengingat) tampil dengan pengguna "Sistem".
-- [ ] Tema: klik ikon profil > Tema: Terang / Gelap / Sistem. Pilihan bertahan setelah muat ulang dan pindah halaman; bertahan per browser (cookie), bukan per akun.
+- [ ] Tema: klik ikon profil > bintang (terang) / bulan (gelap). Pilihan bertahan setelah muat ulang dan pindah halaman; bertahan per browser (cookie), bukan per akun.
 - [ ] Mode Gelap, cek satu per satu: beranda, daftar aset, form aset, detail aset, personel, vendor, check-out/in, audit, depresiasi, servis, laporan (layar), label, master, pengaturan, log, modal scan kamera, menu profil. Cari teks yang tak terbaca (gelap di atas gelap) atau kotak putih yang tertinggal; catat halamannya.
 - [ ] Mode Gelap: `/print/...` (cetak laporan), `/receipt`, `/login` tetap terang (sengaja). Logo perusahaan di `/settings` tetap di atas latar putih.
-- [ ] Mode Sistem: ganti mode gelap/terang di OS tanpa muat ulang: tampilan ikut berubah. Muat ulang dengan OS gelap: tidak ada kedip terang sesaat.
 - [ ] HP (lebar 360-420 px): menu profil tidak terpotong, tiga tombol tema muat.
 
 ## 19. Halaman publik saat scan QR
 - [ ] Jalankan `0013_public_asset.sql` di Supabase (setelah 0012), baru deploy kode.
 - [ ] Set env `NEXT_PUBLIC_APP_URL` di Vercel = domain produksi, lalu redeploy.
-- [ ] Cetak 1 label QR, scan pakai kamera HP tanpa login: data ringkas + servis tampil; harga dan peminjam tidak ada.
+- [ ] Cetak 1 label QR, scan pakai kamera HP tanpa login: data ringkas + servis tampil; harga dan pemakai tidak ada.
 - [ ] Detail aset: Nonaktifkan = link kosong; Ganti link = label lama mati.
 - [ ] Scan label yang sama lewat tombol scan di aplikasi (check-out/in, audit, cari) = terbaca nomor aset.

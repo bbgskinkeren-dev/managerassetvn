@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { Pencil, Trash2 } from "lucide-react";
 import { getCtx, lookup } from "@/lib/ctx";
 import { rupiah, tgl, tglJam, hariIni, ENTRY_LABEL } from "@/lib/format";
-import { expiryState, serviceLabel } from "@/lib/agreements";
 import { receiptHref } from "@/lib/receipt";
 import { loadCustom } from "@/lib/customLoad";
 import { applicable, display } from "@/lib/customFields";
@@ -29,14 +28,9 @@ export default async function AssetDetail({ params, searchParams }: { params: Pr
     lookup(s, "picklist_values", [a.status_id, a.condition_id, a.depreciation_method_id], "id,display_text"),
     lookup(s, "vendors", [a.vendor_id]), lookup(s, "personnel", [a.custodian_id, ...(hist ?? []).map((h: any) => h.personnel_id)], "id,first_name,last_name"),
   ]);
-  const [{ data: la }, { data: sa }] = await Promise.all([
-    a.loan_agreement_id ? s.from("loan_agreements").select("name,body").eq("org_id", org.id).eq("id", a.loan_agreement_id).maybeSingle() : Promise.resolve({ data: null as any }),
-    a.service_agreement_id ? s.from("service_agreements").select("agreement_number,description,vendor_id,expires_on").eq("org_id", org.id).eq("id", a.service_agreement_id).maybeSingle() : Promise.resolve({ data: null as any }),
-  ]);
+  const { data: la } = await (a.loan_agreement_id ? s.from("loan_agreements").select("name,body").eq("org_id", org.id).eq("id", a.loan_agreement_id).maybeSingle() : Promise.resolve({ data: null as any }));
   const { data: dp } = a.disposed_on ? await s.from("asset_disposals").select("*").eq("org_id", org.id).eq("asset_id", id).maybeSingle() : { data: null as any };
   const gl = dp ? gainLoss(dp.sale_price, dp.disposal_cost, dp.book_value) : null;
-  const sv = sa?.vendor_id ? await lookup(s, "vendors", [sa.vendor_id]) : new Map<string, any>();
-  const ex = expiryState(sa?.expires_on, hariIni());
   const who = (pid: string | null) => { const p = pid ? pe.get(pid) : null; return p ? `${p.first_name} ${p.last_name ?? ""}` : null; };
 
   return (
@@ -45,8 +39,8 @@ export default async function AssetDetail({ params, searchParams }: { params: Pr
         <div className="flex gap-2">
           <Link className="btn-ghost" href={`/labels?nomor=${encodeURIComponent(a.asset_number)}`}>Cetak label</Link>
           {can.circulate && !a.disposed_on && (a.is_checked_out
-            ? <Link className="btn-lime" href={`/circulation?tab=in&nomor=${encodeURIComponent(a.asset_number)}`}>Check-in</Link>
-            : <Link className="btn-lime" href={`/circulation?tab=out&nomor=${encodeURIComponent(a.asset_number)}`}>Check-out</Link>)}
+            ? <Link className="btn-lime" href={`/circulation?tab=in&nomor=${encodeURIComponent(a.asset_number)}`}>Pengembalian</Link>
+            : <Link className="btn-lime" href={`/circulation?tab=out&nomor=${encodeURIComponent(a.asset_number)}`}>Serah terima</Link>)}
           {can.write && !a.disposed_on && <Link className="btn-ghost" href={`/assets/${id}/edit`}><Pencil className="w-3.5 h-3.5" />Ubah</Link>}
           {can.write && !a.disposed_on && !a.is_checked_out && <Link className="btn-ghost" href={`/assets/${id}/dispose`}>Lepas aset</Link>}
           {can.write && <form action={deleteAsset.bind(null, id)}><button className="btn-danger"><Trash2 className="w-3.5 h-3.5" />Hapus</button></form>}
@@ -70,13 +64,12 @@ export default async function AssetDetail({ params, searchParams }: { params: Pr
           <Row k="Tipe" v={ty.get(a.asset_type_id)?.name} /><Row k="Lokasi" v={lo.get(a.location_id)?.name} /><Row k="Pabrikan" v={a.manufacturer} /><Row k="Merek / model" v={[a.brand, a.model].filter(Boolean).join(" / ") || null} />
           <Row k="No. seri" v={a.serial_number} /><Row k="Status" v={pv.get(a.status_id)?.display_text} /><Row k="Kondisi" v={pv.get(a.condition_id)?.display_text} />
           <Row k="Audit terakhir" v={tgl(a.audited_on)} /><Row k="Ikut audit" v={a.include_in_audit ? "Ya" : "Tidak"} /><Row k="Servis berikutnya" v={tgl(a.next_service_due_on)} />
-          <Row k="Dipinjam" v={a.is_checked_out ? <><Pill tone="amber">{who(a.custodian_id)}</Pill> s.d. {tgl(a.due_date)}</> : <Pill tone="emerald">Tersedia</Pill>} />
-          {la && <div className="py-1.5 border-b border-slate-100 text-sm"><div className="flex justify-between gap-4"><span className="text-brand-muted">Perjanjian pinjam</span><span className="font-semibold text-right">{la.name}</span></div>{la.body && <details className="mt-1"><summary className="cursor-pointer text-xs text-brand-muted">Lihat teks</summary><p className="text-xs mt-1 whitespace-pre-wrap">{la.body}</p></details>}</div>}
-          {sa && <Row k="Kontrak servis" v={<>{serviceLabel(sa)}{sa.vendor_id && sv.get(sa.vendor_id) ? ` (${sv.get(sa.vendor_id).name})` : ""} {sa.expires_on && <Pill tone={ex === "expired" ? "rose" : ex === "soon" ? "amber" : "emerald"}>{ex === "expired" ? "berakhir" : "s.d."} {tgl(sa.expires_on)}</Pill>}</>} />}
+          <Row k="Dipakai" v={a.is_checked_out ? <><Pill tone="amber">{who(a.custodian_id)}</Pill> s.d. {tgl(a.due_date)}</> : <Pill tone="emerald">Tersedia</Pill>} />
+          {la && <div className="py-1.5 border-b border-slate-100 text-sm"><div className="flex justify-between gap-4"><span className="text-brand-muted">Perjanjian pemakaian</span><span className="font-semibold text-right">{la.name}</span></div>{la.body && <details className="mt-1"><summary className="cursor-pointer text-xs text-brand-muted">Lihat teks</summary><p className="text-xs mt-1 whitespace-pre-wrap">{la.body}</p></details>}</div>}
           {a.notes && <p className="text-sm mt-3 whitespace-pre-wrap">{a.notes}</p>}
         </section>
         <section className="card lg:col-span-3"><h2 className="font-bold mb-2">Keuangan</h2>
-          <Row k="Vendor" v={ve.get(a.vendor_id)?.name} /><Row k="Kode akun" v={a.account_code} /><Row k="No. PO" v={a.po_number} />
+          <Row k="Vendor" v={ve.get(a.vendor_id)?.name} /><Row k="No. Pembelian" v={a.po_number} />
           <Row k="Harga beli" v={rupiah(a.purchase_price)} /><Row k="Nilai pasar" v={rupiah(a.market_value)} /><Row k="Nilai sisa" v={rupiah(a.scrap_value)} />
           <Row k="Tgl beli" v={tgl(a.purchased_on)} /><Row k="Mulai pakai" v={tgl(a.in_service_on)} /><Row k="Garansi s.d." v={tgl(a.warranty_ends_on)} />
           <Row k="Masa manfaat" v={a.recovery_period_years ? `${a.recovery_period_years} th` : null} /><Row k="Metode" v={pv.get(a.depreciation_method_id)?.display_text} />
@@ -86,7 +79,7 @@ export default async function AssetDetail({ params, searchParams }: { params: Pr
             <ul className="space-y-2 max-h-[420px] overflow-y-auto pr-1">
               {hist!.map((h: any) => (
                 <li key={h.id} className="p-3 bg-brand-shell rounded-2xl border border-slate-200/50">
-                  <div className="flex justify-between"><Pill tone="sky">{ENTRY_LABEL[h.entry_type] ?? h.entry_type}</Pill><span className="text-[10px] text-brand-muted">{tglJam(h.created_at)}{(h.entry_type === "check_out" || h.entry_type === "check_in") && <> - <a href={receiptHref(h.entry_type === "check_out" ? "out" : "in", h.created_at)} target="_blank" className="underline">Struk</a></>}</span></div>
+                  <div className="flex justify-between"><Pill tone="sky">{ENTRY_LABEL[h.entry_type] ?? h.entry_type}</Pill><span className="text-[10px] text-brand-muted">{tglJam(h.created_at)}{(h.entry_type === "check_out" || h.entry_type === "check_in") && <> - <a href={receiptHref(h.entry_type === "check_out" ? "out" : "in", h.created_at)} target="_blank" className="underline">Berita acara</a></>}</span></div>
                   <div className="text-sm mt-1">{h.description ?? [h.field_name, h.old_value && `${h.old_value} ->`, h.new_value].filter(Boolean).join(" ")}</div>
                   <div className="text-[11px] text-brand-muted">{[who(h.personnel_id), h.actor_name, h.comments].filter(Boolean).join(" - ")}</div>
                 </li>

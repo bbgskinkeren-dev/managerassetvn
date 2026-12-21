@@ -35,7 +35,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ kind: st
   let extraHead: string[] = [], extra: (r: any) => Cell[] = () => [];
   if (kind === "assets") {
     const pe = await lookup(s, "personnel", rows.map((r: any) => r.custodian_id), "id,first_name,last_name");
-    extraHead = ["Dipinjam", "Dipegang Oleh", "Jatuh Tempo"];
+    extraHead = ["Dipakai", "Dipegang Oleh", "Jatuh Tempo"];
     extra = (r) => { const p = pe.get(r.custodian_id); return [r.is_checked_out ? "Ya" : "Tidak", p ? `${p.first_name} ${p.last_name ?? ""}`.trim() : "", r.due_date]; };
   }
   const body: Cell[][] = rows.map((r: any) => [

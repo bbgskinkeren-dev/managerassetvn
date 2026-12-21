@@ -15,4 +15,4 @@ export const lines = (s: string | null) => (s ?? "").split(/\r?\n/).map((x) => x
 export const likeSafe = (q: string) => q.replace(/[%,()*\\]/g, " ").trim();
 
 export const ROLE_LABEL: Record<string, string> = { admin: "Admin", manager: "Pengelola Aset", operator: "Operator", viewer: "Pembaca" };
-export const ENTRY_LABEL: Record<string, string> = { check_out: "Check-out", check_in: "Check-in", audit: "Audit", location_change: "Pindah lokasi", field_change: "Ubah data", created: "Dibuat", disposal: "Dilepas", reinstated: "Pelepasan dibatalkan" };
+export const ENTRY_LABEL: Record<string, string> = { check_out: "Serah terima", check_in: "Pengembalian", audit: "Audit", location_change: "Pindah lokasi", field_change: "Ubah data", created: "Dibuat", disposal: "Dilepas", reinstated: "Pelepasan dibatalkan" };

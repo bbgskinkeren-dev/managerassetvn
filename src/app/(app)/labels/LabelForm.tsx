@@ -46,14 +46,6 @@ export default function LabelForm({ types, locations, init }: { types: Opt[]; lo
           {source === "loc" && <Dropdown name="loc" defaultValue={init.loc} className="input"><option value="">Pilih lokasi (termasuk turunannya)</option>{locations.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</Dropdown>}
         </fieldset>
 
-        <fieldset>
-          <legend className="label">Jenis kode</legend>
-          <div className="flex flex-wrap gap-4 text-sm">
-            <label className="flex items-center gap-1.5"><input type="radio" name="code" value="bar" defaultChecked />Barcode batang</label>
-            <label className="flex items-center gap-1.5"><input type="radio" name="code" value="qr" />QR code (kotak)</label>
-          </div>
-        </fieldset>
-
         <label className="block"><span className="label">Kertas label A4</span>
           <Dropdown name="preset" value={preset} onChange={(e) => { setPreset(e.target.value); setStart(1); }} className="input">{PRESETS.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Dropdown>
         </label>
@@ -62,10 +54,17 @@ export default function LabelForm({ types, locations, init }: { types: Opt[]; lo
             <span className="block text-[11px] text-brand-muted mt-1">1-{per}: {startRC}. Untuk lembar yang sudah terpakai sebagian.</span></label>
           <label className="block"><span className="label">Salinan per aset</span><input name="copies" type="number" min={1} max={50} defaultValue={1} className="input" /></label>
         </div>
+        <fieldset>
+          <legend className="label">Keterangan di bawah QR</legend>
+          <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm">
+            {[["none", "Tanpa keterangan"], ["number", "Nomor aset"], ["name", "Nomor + nama aset"], ["full", "Nomor + nama + organisasi"]].map(([v, l]) => (
+              <label key={v} className="flex items-center gap-1.5"><input type="radio" name="caption" value={v} defaultChecked={v === "number"} />{l}</label>
+            ))}
+          </div>
+        </fieldset>
         <div className="flex flex-wrap gap-4 text-sm">
-          <label className="flex items-center gap-1.5"><input type="checkbox" name="show_name" defaultChecked />Nama aset</label>
-          <label className="flex items-center gap-1.5"><input type="checkbox" name="show_org" />Nama organisasi</label>
-          <label className="flex items-center gap-1.5"><input type="checkbox" name="border" />Garis kotak</label>
+          <label className="flex items-center gap-1.5"><input type="checkbox" name="frame" defaultChecked />Bingkai scan pada QR</label>
+          <label className="flex items-center gap-1.5"><input type="checkbox" name="border" />Garis kotak label</label>
         </div>
         <details className="text-sm">
           <summary className="cursor-pointer font-semibold">Kalibrasi posisi (mm)</summary>

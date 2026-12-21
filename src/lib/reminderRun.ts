@@ -100,7 +100,7 @@ export async function sendTestMail(orgId: string, to: string, prefs: Prefs, repl
   const data = await loadOrgData(db, orgId, today, prefs, { loans: true, staff: true });
   const plan = planStaff({ loans: data.loans, service: data.service, warranty: data.warranty }, today, prefs);
   const mail = plan ? renderStaff({ org: orgName, data: plan, today, p: prefs })
-    : { subject: cleanSubject(`[${orgName}] Uji pengingat: tidak ada yang perlu dilaporkan`), text: `Uji pengingat ${idDate(today)}. Saat ini tidak ada pinjaman terlambat, servis, atau garansi yang perlu dilaporkan.`, html: `<p>Uji pengingat ${esc(idDate(today))}. Saat ini tidak ada pinjaman terlambat, servis, atau garansi yang perlu dilaporkan.</p>` };
+    : { subject: cleanSubject(`[${orgName}] Uji pengingat: tidak ada yang perlu dilaporkan`), text: `Uji pengingat ${idDate(today)}. Saat ini tidak ada pemakaian terlambat, servis, atau garansi yang perlu dilaporkan.`, html: `<p>Uji pengingat ${esc(idDate(today))}. Saat ini tidak ada pemakaian terlambat, servis, atau garansi yang perlu dilaporkan.</p>` };
   const subject = cleanSubject("[UJI] " + mail.subject);
   const res = await sendMail({ to, ...mail, subject, replyTo });
   return res.ok ? { ok: true, count: plan ? staffCount(plan) : 0 } : res;
