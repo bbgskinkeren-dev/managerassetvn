@@ -10,7 +10,9 @@ import { applicable, display } from "@/lib/customFields";
 import { PageHead, Flash, Pill, Empty } from "@/components/ui";
 import Attachments from "@/components/Attachments";
 import ServicePanel from "@/components/ServicePanel";
+import { methodLabel, partyLabel, gainLoss } from "@/lib/disposal";
 import { deleteAsset } from "../actions";
+import { reinstateAsset } from "../disposal";
 
 const Row = ({ k, v }: { k: string; v: React.ReactNode }) => (<div className="flex justify-between gap-4 py-1.5 border-b border-slate-100 text-sm"><span className="text-brand-muted">{k}</span><span className="font-semibold text-right">{v ?? "-"}</span></div>);
 
@@ -30,6 +32,8 @@ export default async function AssetDetail({ params, searchParams }: { params: Pr
     a.loan_agreement_id ? s.from("loan_agreements").select("name,body").eq("org_id", org.id).eq("id", a.loan_agreement_id).maybeSingle() : Promise.resolve({ data: null as any }),
     a.service_agreement_id ? s.from("service_agreements").select("agreement_number,description,vendor_id,expires_on").eq("org_id", org.id).eq("id", a.service_agreement_id).maybeSingle() : Promise.resolve({ data: null as any }),
   ]);
+  const { data: dp } = a.disposed_on ? await s.from("asset_disposals").select("*").eq("org_id", org.id).eq("asset_id", id).maybeSingle() : { data: null as any };
+  const gl = dp ? gainLoss(dp.sale_price, dp.disposal_cost, dp.book_value) : null;
   const sv = sa?.vendor_id ? await lookup(s, "vendors", [sa.vendor_id]) : new Map<string, any>();
   const ex = expiryState(sa?.expires_on, hariIni());
   const who = (pid: string | null) => { const p = pid ? pe.get(pid) : null; return p ? `${p.first_name} ${p.last_name ?? ""}` : null; };
@@ -39,13 +43,27 @@ export default async function AssetDetail({ params, searchParams }: { params: Pr
       <PageHead title={a.name} sub={a.asset_number} action={
         <div className="flex gap-2">
           <Link className="btn-ghost" href={`/labels?nomor=${encodeURIComponent(a.asset_number)}`}>Cetak label</Link>
-          {can.circulate && (a.is_checked_out
+          {can.circulate && !a.disposed_on && (a.is_checked_out
             ? <Link className="btn-lime" href={`/circulation?tab=in&nomor=${encodeURIComponent(a.asset_number)}`}>Check-in</Link>
             : <Link className="btn-lime" href={`/circulation?tab=out&nomor=${encodeURIComponent(a.asset_number)}`}>Check-out</Link>)}
-          {can.write && <Link className="btn-ghost" href={`/assets/${id}/edit`}><Pencil className="w-3.5 h-3.5" />Ubah</Link>}
+          {can.write && !a.disposed_on && <Link className="btn-ghost" href={`/assets/${id}/edit`}><Pencil className="w-3.5 h-3.5" />Ubah</Link>}
+          {can.write && !a.disposed_on && !a.is_checked_out && <Link className="btn-ghost" href={`/assets/${id}/dispose`}>Lepas aset</Link>}
           {can.write && <form action={deleteAsset.bind(null, id)}><button className="btn-danger"><Trash2 className="w-3.5 h-3.5" />Hapus</button></form>}
         </div>} />
       <Flash sp={sp} />
+      {a.disposed_on && (
+        <section className="card mb-5 border-rose-200 bg-rose-50/60">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div><div className="flex items-center gap-2"><Pill tone="rose">Dilepas</Pill><span className="font-bold">{dp ? methodLabel(dp.method) : "Dilepas"} pada {tgl(a.disposed_on)}</span></div>
+              {dp?.reason && <p className="text-sm mt-1">{dp.reason}</p>}
+              {dp?.notes && <p className="text-sm text-brand-muted mt-1 whitespace-pre-wrap">{dp.notes}</p>}</div>
+            {can.write && <form action={reinstateAsset.bind(null, id)} className="flex items-center gap-2"><input name="comment" maxLength={500} placeholder="Alasan membatalkan (opsional)" className="input !w-56" /><button className="btn-ghost">Batalkan pelepasan</button></form>}
+          </div>
+          {dp && <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-x-6 mt-3">
+            <Row k={partyLabel(dp.method)} v={dp.counterparty} /><Row k="Nilai buku saat lepas" v={dp.book_value == null ? null : rupiah(dp.book_value)} />
+            <Row k="Harga jual" v={dp.sale_price == null ? null : rupiah(dp.sale_price)} /><Row k="Biaya" v={dp.disposal_cost == null ? null : rupiah(dp.disposal_cost)} />
+            <Row k="Untung / rugi" v={gl == null ? null : <span className={gl < 0 ? "text-rose-700" : "text-emerald-700"}>{rupiah(gl)}</span>} /></div>}
+        </section>)}
       <div className="grid lg:grid-cols-12 gap-5">
         <section className="card lg:col-span-4"><h2 className="font-bold mb-2">Data</h2>
           <Row k="Tipe" v={ty.get(a.asset_type_id)?.name} /><Row k="Lokasi" v={lo.get(a.location_id)?.name} /><Row k="Pabrikan" v={a.manufacturer} /><Row k="Merek / model" v={[a.brand, a.model].filter(Boolean).join(" / ") || null} />
@@ -77,7 +95,7 @@ export default async function AssetDetail({ params, searchParams }: { params: Pr
       </div>
       {custom.length > 0 && (<section className="card mt-5"><h2 className="font-bold mb-2">Data kustom</h2>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6">{custom.map((f) => <Row key={f.id} k={f.label} v={display(f, a.custom?.[f.id])} />)}</div></section>)}
-      <div className="mt-5"><ServicePanel supabase={s} orgId={org.id} assetId={id} canWrite={can.write} nextDue={a.next_service_due_on} /></div>
+      <div className="mt-5"><ServicePanel supabase={s} orgId={org.id} assetId={id} canWrite={can.write && !a.disposed_on} nextDue={a.next_service_due_on} /></div>
       <div className="mt-5"><Attachments supabase={s} orgId={org.id} type="asset" recordId={id} back={`/assets/${id}`} canWrite={can.write} /></div>
     </>
   );

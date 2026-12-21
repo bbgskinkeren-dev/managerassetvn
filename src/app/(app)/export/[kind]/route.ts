@@ -20,6 +20,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ kind: st
   const rows = await fetchAll((a, b) => {
     let qb = s.from(spec.table).select("*").eq("org_id", org.id).is("deleted_at", null);
     if (kind === "assets") {
+      qb = sp.get("f") === "disposed" ? qb.not("disposed_on", "is", null) : qb.is("disposed_on", null);
       if (q) qb = qb.or(`name.ilike.%${q}%,asset_number.ilike.%${q}%,serial_number.ilike.%${q}%,brand.ilike.%${q}%,model.ilike.%${q}%`);
       if (sp.get("type")) qb = qb.eq("asset_type_id", sp.get("type"));
       if (sp.get("loc")) qb = qb.eq("location_id", sp.get("loc"));

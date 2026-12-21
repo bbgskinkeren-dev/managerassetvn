@@ -2,6 +2,7 @@
 import { asOf, type Method } from "./depreciation.ts";
 import { rupiah, tgl, tglJam, tambahHari, ENTRY_LABEL } from "./format.ts";
 import type { Cell } from "./csv.ts";
+import { methodLabel, gainLoss } from "./disposal.ts";
 
 export const KINDS = [
   { id: "assets", title: "Daftar aset", desc: "Semua aset, bisa disaring per tipe dan lokasi." },
@@ -11,6 +12,7 @@ export const KINDS = [
   { id: "audit", title: "Checklist audit", desc: "Lembar hitung fisik per lokasi, siap cetak dan dicentang." },
   { id: "history", title: "Riwayat aset", desc: "Check-out, check-in, audit, pindah lokasi dalam rentang tanggal." },
   { id: "finance", title: "Ringkasan keuangan", desc: "Harga beli, nilai pasar, penyusutan, dan nilai buku per tipe aset." },
+  { id: "disposals", title: "Aset dilepas", desc: "Aset yang dijual, dihibahkan, dibuang, atau hilang dalam rentang tanggal, lengkap dengan untung/rugi." },
   { id: "service_done", title: "Servis selesai", desc: "Servis yang selesai dalam rentang tanggal, lengkap dengan biaya." },
   { id: "service_planned", title: "Servis terjadwal", desc: "Servis yang akan datang beserta perkiraan biaya." },
   { id: "service_overdue", title: "Servis terlambat", desc: "Servis yang lewat jatuh tempo dan belum selesai." },
@@ -175,6 +177,20 @@ export function buildService(rows: Row[], assets: Map<string, Row>, c: Ctx, mode
     cols, rows: s.map(line),
     totals: [`${s.length} servis`, ...Array(lead - 1).fill(""), sumMoney(s, "labor_cost"), sumMoney(s, "parts_cost"), sumMoney(s, "tax_cost"), s.reduce((t, r) => t + cents(total(r)), 0) / 100],
     empty: done ? "Tidak ada servis selesai pada rentang ini." : mode === "planned" ? "Tidak ada servis terjadwal." : "Tidak ada servis terlambat.",
+  };
+}
+
+export function buildDisposals(rows: Row[], assets: Map<string, Row>, c: Ctx, from: string, to: string): Report {
+  const s = rows.filter((r) => assets.has(r.asset_id)).sort((a, b) => cmp(b.disposed_on, a.disposed_on) || cmp(assets.get(a.asset_id)!.asset_number, assets.get(b.asset_id)!.asset_number));
+  const gl = (r: Row) => gainLoss(r.sale_price, r.disposal_cost, r.book_value);
+  const known = s.filter((r) => gl(r) !== null);
+  return {
+    title: "Aset dilepas", subtitle: sub(`${tgl(from)} s.d. ${tgl(to)}`, "Untung/rugi = harga jual - biaya - nilai buku saat dilepas. Kosong bila nilai buku tidak diketahui (harga beli tidak diisi).", c.filter),
+    cols: [{ label: "Nomor" }, { label: "Aset" }, { label: "Tipe" }, { label: "Tgl lepas", kind: "date" }, { label: "Metode" }, { label: "Alasan" }, { label: "Pembeli / penerima" },
+      { label: "Nilai buku", kind: "money", align: "right" }, { label: "Harga jual", kind: "money", align: "right" }, { label: "Biaya", kind: "money", align: "right" }, { label: "Untung / rugi", kind: "money", align: "right" }],
+    rows: s.map((r): Cell[] => { const a = assets.get(r.asset_id)!; return [a.asset_number, a.name, c.n.type(a.asset_type_id), r.disposed_on, methodLabel(r.method), r.reason, r.counterparty, r.book_value, r.sale_price, r.disposal_cost, gl(r)]; }),
+    totals: [`${s.length} aset`, "", "", "", "", "", "", sumMoney(s.filter((r) => r.book_value != null), "book_value"), sumMoney(s, "sale_price"), sumMoney(s, "disposal_cost"), known.reduce((t, r) => t + cents(gl(r)!), 0) / 100],
+    empty: "Tidak ada aset dilepas pada rentang ini.",
   };
 }
 

@@ -10,7 +10,7 @@ export default async function Home() {
   const { supabase: s, org } = await getCtx();
   const today = hariIni();
   const cnt = async (q: any) => (await q).count ?? 0;
-  const base = () => s.from("assets").select("id", { count: "exact", head: true }).eq("org_id", org.id).is("deleted_at", null);
+  const base = () => s.from("assets").select("id", { count: "exact", head: true }).eq("org_id", org.id).is("deleted_at", null).is("disposed_on", null);
 
   const [total, out, overdue, auditLate, people, vendors, hist, dueSoon] = await Promise.all([
     cnt(base()),
@@ -20,7 +20,7 @@ export default async function Home() {
     cnt(s.from("personnel").select("id", { count: "exact", head: true }).eq("org_id", org.id).is("deleted_at", null)),
     cnt(s.from("vendors").select("id", { count: "exact", head: true }).eq("org_id", org.id).is("deleted_at", null)),
     s.from("asset_history").select("id,asset_id,entry_type,description,actor_name,created_at").eq("org_id", org.id).order("created_at", { ascending: false }).limit(8),
-    s.from("assets").select("id,asset_number,name,due_date,custodian_id").eq("org_id", org.id).eq("is_checked_out", true).is("deleted_at", null).lt("due_date", today).order("due_date").limit(6),
+    s.from("assets").select("id,asset_number,name,due_date,custodian_id").eq("org_id", org.id).eq("is_checked_out", true).is("deleted_at", null).is("disposed_on", null).lt("due_date", today).order("due_date").limit(6),
   ]);
 
   const h = hist.data ?? [];

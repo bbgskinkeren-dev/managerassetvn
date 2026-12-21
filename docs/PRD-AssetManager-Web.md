@@ -79,11 +79,10 @@ Urutan keputusan pengguna 2026-12-19: **2A Depresiasi** lebih dulu. 2B dan 2C ur
 - 2H Tanda tangan di struk check-out, cetak struk (SELESAI KODE 2026-12-19: halaman `/receipt` A4 potret, teks perjanjian pinjam di atas tanda tangan; belum diuji ke Supabase sungguhan, belum dicetak fisik)
 
 ### 3.3 Fase 3
-- Penghapusan aset (disposal: alasan, metode, harga jual, biaya)
+- 3A Pelepasan aset / disposal: alasan, metode, harga jual, biaya (SELESAI KODE 2026-12-19: migrasi 0008, RPC `dispose_asset`/`reinstate_asset`, form `/assets/[id]/dispose`, laporan "Aset dilepas"; aset dilepas keluar dari pinjam/audit/susut/servis/pengingat; belum diuji ke Supabase sungguhan)
 - (DIBATALKAN) migrasi dari Firebird: pengguna mulai dari data kosong
-- Template impor tersimpan
-- API publik, webhook
-
+- 3B Template impor tersimpan (SELESAI KODE 2026-12-19: migrasi 0009 `import_templates` (pemetaan field -> judul kolom, jsonb, maks 20 per jenis), pemetaan kolom di `/import` dengan contoh isi, simpan/ganti/hapus template; belum diuji ke Supabase sungguhan). Belum: mode "Update" (timpa data yang ada), pemisah/qualifier bebas, nilai picklist baru dibuat otomatis
+- 3C API publik + webhook (SELESAI KODE 2026-12-19: migrasi 0010; kunci API baca saja `/api/v1/*`, 11 peristiwa webhook bertanda tangan HMAC, antrean + retry, UI `/settings/api`, docs/API.md; belum diuji ke Supabase/Vercel sungguhan). Belum: API tulis, rate limit, edit endpoint, rotasi secret
 ---
 
 ## 4. Kebutuhan fungsional
@@ -290,7 +289,8 @@ Tabel tambahan multi-tenant: `organizations`, `org_members (user_id, org_id, rol
 | 1B | Label barcode A4 (1B-1 selesai), laporan inti, lampiran, kelola picklist | Bisa pakai harian penuh |
 | 2A | Depresiasi + keuangan aset | Laporan penyusutan siap pakai (prioritas pengguna) |
 | 2B-2H | Servis, email, loan/service agreement, field kustom, kolom kustom, scan kamera, struk | Urutan menyusul |
-| 3 | Bagian 3.3 | Disposal, migrasi dari Firebird, API |
+| 3A | Disposal aset | Aset bisa dilepas + laporan untung/rugi (selesai kode) |
+| 3B-3C | Template impor tersimpan, API publik + webhook | Selesai kode (migrasi Firebird dibatalkan) |
 
 
 ### 9.1 Fase 0: checklist (status 2026-12-19)

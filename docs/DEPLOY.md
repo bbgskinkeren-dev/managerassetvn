@@ -132,3 +132,41 @@ Tanpa migrasi baru. Wajib HTTPS (Vercel otomatis) atau `localhost`; di HTTP bias
 - [ ] Layar kecil 320/375 px: modal muat, tombol Selesai terlihat.
 - [ ] Viewer: tombol scan di audit tersembunyi; check-out/in sudah menampilkan pesan peran (tanpa form).
 
+## 14. Uji manual Fase 3A (pelepasan aset)
+- [ ] Jalankan `0008_disposal.sql` setelah 0007 (tambah `assets.disposed_on`, tabel `asset_disposals`, RPC `dispose_asset` + `reinstate_asset`, ganti `checkout_assets` dan `add_audit`).
+- [ ] Detail aset (admin/manager): tombol "Lepas aset" muncul. Aset yang sedang dipinjam: tombol tidak ada; buka `/assets/<id>/dispose` langsung -> dialihkan dengan pesan "masih dipinjam".
+- [ ] Form: nilai buku hari ini tampil (aset tanpa harga beli: "Tidak diketahui"). Pilih Dijual, harga jual `1.500.000`, biaya `50.000`, pembeli: simpan. Detail aset menampilkan banner "Dilepas", harga jual Rp 1.500.000 (BUKAN 1.500), biaya, nilai buku, untung/rugi.
+- [ ] Metode Dihibahkan + harga jual terisi: ditolak dengan pesan. Tanggal besok: ditolak. Biaya negatif: ditolak.
+- [ ] Aset dilepas: tombol Check-out/Ubah/Lepas hilang; panel servis tidak bisa tambah. `/circulation` check-out nomor itu: ditolak "sudah dilepas". `/audit`: nomor itu masuk daftar "tidak ditemukan".
+- [ ] `/assets` default tidak menampilkan aset dilepas; filter "Dilepas" menampilkannya. Dashboard tidak menghitungnya. `/depreciation`, `/service`, laporan Daftar aset / Garansi / Ringkasan keuangan tidak memuatnya.
+- [ ] Laporan "Aset dilepas" (rentang tanggal): baris, total, untung/rugi benar; CSV dan cetak jalan. Riwayat aset menampilkan entri "Dilepas".
+- [ ] "Batalkan pelepasan": aset aktif lagi, catatan hilang, riwayat mencatat "Pelepasan dibatalkan". Bisa dilepas ulang.
+- [ ] Operator/viewer: tidak ada tombol; memanggil RPC langsung ditolak. User org lain tidak melihat catatan.
+
+
+## 15. Uji manual Fase 3B (template impor tersimpan)
+- [ ] Jalankan `0009_import_templates.sql` setelah 0008 (tabel `import_templates`).
+- [ ] `/import` (admin/manager): pilih CSV dengan judul kolom asing (mis. `Kode,Barang,Harga (Rp)`). Panel "Pemetaan kolom" muncul, tiap field punya dropdown berisi judul file + contoh isi baris pertama. Pilih Kode -> Nomor Aset, Barang -> Nama, Harga (Rp) -> Harga Beli. Klik "Periksa dulu": baris terbaca benar, kolom tak dipetakan muncul di "Kolom diabaikan".
+- [ ] File dengan judul = template unduhan/hasil ekspor: terpetakan otomatis tanpa disentuh.
+- [ ] Isi nama, "Simpan template": pesan "disimpan"; template muncul di dropdown dan di kartu "Template pemetaan". Simpan lagi nama sama (huruf besar beda) = pesan "diganti", jumlah tetap.
+- [ ] Buka file lain, pilih template: pemetaan terisi. File yang kehilangan satu judul: peringatan kuning daftar judul hilang; kalau dibiarkan terpetakan lewat server -> fatal "Kolom ini tidak ada di file".
+- [ ] Judul file ber-UTF-8 dan Windows-1252 (Excel lama, ada huruf beraksen) terbaca sama di dropdown dan saat periksa/impor. Judul kolom dobel di file: dropdown tampil sekali.
+- [ ] Tidak memetakan kolom wajib (Nama): "Periksa dulu" fatal "belum dipetakan". Satu judul dipakai dua field: pesan "dipakai dua kali".
+- [ ] Hapus template dari kartu: hilang dari dropdown. Template 21 untuk satu jenis data: ditolak (maks 20).
+- [ ] Operator/viewer: halaman hanya menampilkan pesan "Hanya Admin dan Pengelola"; tidak bisa simpan/hapus. User org lain tidak melihat template.
+- [ ] Impor penuh (bukan cuma periksa) memakai pemetaan: baris masuk, harga `15.000.000` jadi 15 juta.
+
+## 16. Uji manual Fase 3C (API publik + webhook)
+Env: `SUPABASE_SERVICE_ROLE_KEY` dan `CRON_SECRET` (sudah ada dari 2C). Tanpa env baru. Detail pemakaian: `docs/API.md`.
+- [ ] Jalankan `0010_api_webhooks.sql` setelah 0009.
+- [ ] `/settings/api` (admin; role lain dialihkan). Buat kunci "Uji": kunci `amk_...` tampil sekali, tombol Salin jalan; muat ulang halaman: hanya prefiks tampil.
+- [ ] `curl -H "Authorization: Bearer <kunci>" https://<domain>/api/v1/me` -> organisasi benar. Tanpa header / kunci salah = 401. `/api/v1/assets?limit=2` -> 2 baris + `next_cursor`; pakai cursor -> halaman berikut tanpa tumpang tindih. `POST` -> 405.
+- [ ] Aset terhapus tidak muncul; dilepas muncul hanya dengan `disposed=any`. `/assets/<nomor>` dan `/assets/<uuid>` sama. Kunci org lain tidak melihat data org ini.
+- [ ] Cabut kunci: panggilan berikutnya 401 segera. Kunci berumur 30 hari tampil tanggal berakhir. "Terakhir dipakai" terisi.
+- [ ] Endpoint webhook: pakai https://webhook.site (URL unik). URL `http://`, `https://localhost`, `https://10.0.0.1` ditolak dengan pesan. Tambah endpoint, salin secret.
+- [ ] "Kirim uji": webhook.site menerima `webhook.test` bertanda tangan; verifikasi HMAC dengan contoh di API.md cocok. Status di antrean = terkirim.
+- [ ] Buat aset, check-out, check-in, pindah lokasi, ubah status, selesaikan servis, lepas aset, hapus aset: tiap kejadian masuk antrean (menunggu). "Jalankan antrean sekarang": semua terkirim, isi JSON benar (nama personel, lokasi, dst).
+- [ ] Endpoint dimatikan: kejadian baru tidak masuk antrean. Endpoint dengan URL tak ada (mis. https://tidak-ada.example.invalid): gagal, status "menunggu" dengan jadwal ulang; setelah habis percobaan "gagal" + tombol "Kirim ulang".
+- [ ] Panggil `curl -H "Authorization: Bearer $CRON_SECRET" https://<domain>/api/cron/webhooks` -> JSON `ok:true`. Tanpa header 401.
+- [ ] Operator/viewer/manager tidak melihat tombol "API dan webhook" dan tidak bisa membuka `/settings/api`.
+- [ ] Impor CSV 20 aset dengan endpoint `asset.created` aktif: 20 pengiriman masuk antrean, semua terkirim.

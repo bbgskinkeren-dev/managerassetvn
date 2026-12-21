@@ -555,3 +555,155 @@ Cek awal sesi: `point.md` upload = `point.md` di zip (identik). Pengguna: "lanju
 ## Berikutnya
 FASE 2 SELESAI KODE (2A-2H). Lanjut Fase 3: disposal aset (alasan, metode, harga jual, biaya), template impor tersimpan, API publik + webhook. Gerbang yang terus menumpuk: UJI E2E Supabase sungguhan (DEPLOY 5-13) + uji HP untuk scan. Opsi kecil: field kustom di CSV/laporan, kolom per user untuk personel/vendor, kontrak servis berakhir -> email + laporan, edit entri servis, master bertingkat + ubah nama, responsif layar kecil.
 
+---
+
+# Update 20: Fase 3A pelepasan aset (disposal) - 2026-12-19 (selesai kode)
+Pengguna minta Fase 3 dikerjakan per step seperti Fase 2. Isi Fase 3 di PRD 3.3: (3A) disposal, (3B) template impor tersimpan, (3C) API publik + webhook; migrasi Firebird DIBATALKAN; super admin platform = opsional. Urutan: 3A, 3B, 3C.
+
+## Keputusan desain
+- Aset dilepas TIDAK di-soft-delete: tetap ada (riwayat + laporan) dengan `assets.disposed_on`. Keluar dari: check-out, audit, penyusutan, servis (jatuh tempo dikosongkan), pengingat garansi, dashboard, daftar aset default, laporan aset/garansi/keuangan/servis.
+- Satu aset = satu catatan pelepasan aktif (`unique (org_id, asset_id)`). Batalkan pelepasan = hapus catatan + `disposed_on` null; jejak tetap di `asset_history` (`disposal`, `reinstated`).
+- Metode: Dijual, Tukar tambah, Dihibahkan, Dibuang/dihancurkan, Hilang, Dicuri, Lainnya. Harga jual hanya untuk Dijual/Tukar tambah (CHECK DB + app).
+- Nilai buku saat lepas = snapshot (harga beli - akumulasi susut pada tanggal lepas, mesin 2A). Tanpa harga beli = null. Untung/rugi = harga jual - biaya - nilai buku (null bila nilai buku null, bukan 0).
+- Hanya admin/manager (RPC `security definer`, tabel hanya SELECT untuk authenticated). Operator/viewer tidak bisa.
+- Tidak boleh melepas aset yang sedang dipinjam; tanggal lepas tidak boleh di masa depan.
+
+## Dibuat
+- `supabase/migrations/0008_disposal.sql`: kolom `disposed_on`, tabel `asset_disposals` (RLS select anggota), constraint riwayat + 2 jenis baru, RPC `dispose_asset`, `reinstate_asset`, `create or replace` `checkout_assets` (tolak dilepas) dan `add_audit` (lewati dilepas).
+- `src/lib/disposal.ts` (murni): `METHODS`, `cleanDisposal`, `parseMoney`, `bookValueOn`, `gainLoss`. `tests/disposal.test.ts`.
+- `src/app/(app)/assets/disposal.ts` (aksi `disposeAsset`, `reinstateAsset`), `assets/[id]/dispose/page.tsx` (form + nilai buku hari ini), banner + tombol di detail aset, pengaman: edit aset dan tambah servis ditolak untuk aset dilepas.
+- Laporan baru `disposals` "Aset dilepas" (rentang tanggal, filter tipe/lokasi, total + untung/rugi); `buildDisposals` di `reports.ts`, test di `tests/reports.test.ts` (jumlah jenis laporan jadi 11).
+- Daftar aset: filter "Aktif" (default) / Dipinjam / Terlambat / Dilepas; ekspor CSV mengikuti. `ENTRY_LABEL` tambah 2 jenis (laporan riwayat bisa disaring).
+- Smoke SQL 9k (15 error baru): total DB diharapkan = 73. `docs/DEPLOY.md` bagian 14. PRD 3.3 + tabel fase ditandai.
+
+## Bug ditemukan + diperbaiki
+- Uang rupiah: parser CSV umum membaca `100.000` sebagai 100 (titik tunggal = desimal), salah 1000x. Dibuat `parseMoney` khusus: pola `1.500.000` / `100.000` = ribuan; `1500.5` dan `12,5` tetap desimal. Form diberi petunjuk "titik = ribuan". CATATAN: form aset (harga beli) pakai `num` lama dan MASIH punya perilaku itu (`100.000` -> 100). Perlu diperbaiki di langkah kecil berikutnya.
+
+## Status uji (sandbox)
+- `npm test` lulus (16 file), `tsc --noEmit` bersih, `next build` sukses (+ /assets/[id]/dispose), DB Postgres 16: 73=73 OK (Postgres dipasang ulang lewat apt di sesi ini).
+- BELUM: halaman belum dicoba di browser dan ke Supabase sungguhan (RPC lewat PostgREST, pesan error). Semua "BELUM" update 10-19 masih berlaku.
+
+## Batasan / belum
+- Impor CSV tidak menyentuh pelepasan; belum ada pelepasan massal (satu aset per kali).
+- Aset dilepas masih muncul di pencarian global dan bisa dicetak labelnya (sengaja, untuk menemukan riwayat).
+- Dashboard belum menampilkan jumlah aset dilepas.
+- Lampiran aset dilepas masih bisa ditambah/dihapus (sengaja).
+
+## Berikutnya
+3B template impor tersimpan, lalu 3C API publik + webhook. Kecil: perbaiki parser uang di form aset (`100.000`), pelepasan massal, hitungan dilepas di dashboard. Gerbang yang menumpuk: UJI E2E Supabase sungguhan (DEPLOY 5-14) + uji HP scan.
+
+
+
+---
+
+# Update 21: perbaiki parser uang (form aset, servis, impor CSV) - 2026-12-19 (selesai kode)
+Pengguna usul: perbaiki parser uang di form aset dulu (kecil, bahaya data), baru lanjut 3B. Cek awal sesi: `point.md` upload = `point.md` di zip (identik).
+
+## Masalah (3 tempat, semua sama akar)
+- Form aset (harga beli, nilai pasar, nilai sisa): `num()` lama = `Number(v.replace(",", "."))`. `100.000` -> 100 (salah 1000x, tanpa error). `1.500.000` -> NaN -> disimpan KOSONG diam-diam. Input rusak ("abc") juga jadi kosong diam-diam.
+- Form servis (biaya tenaga, suku cadang, pajak): `num()` yang sama.
+- Impor CSV aset: `parseNumber` umum baca titik tunggal sebagai desimal -> `100.000` = 100 (sama salah).
+- Tidak ada cek negatif / batas `numeric(15,2)` di form (error mentah DB "numeric field overflow").
+
+## Perbaikan
+- `src/lib/money.ts` (baru, murni): `parseMoney` (pindah dari disposal.ts, diperketat), `cleanMoney`, `cleanYears`, `MAX_MONEY`.
+  - `100.000` / `1.500.000` = ribuan; `1.500.000,50`, `1,500,000.50`, `Rp1.500.000,-`, `1500.5`, `12,5` benar.
+  - TOLAK (bukan tebak): titik banyak tak beraturan (`1.000.00`), koma tunggal + 3 digit atau lebih (`1,500`), huruf, `1e6`.
+  - `cleanMoney`: kosong = null, wajib 0..9.999.999.999.999, bulatkan 2 desimal, salah = pesan error berlabel.
+  - `cleanYears` (masa manfaat): koma/titik = desimal, > 0, maks 9999,99.
+- Form aset (`assets/actions.ts`) dan servis (`service/actions.ts`): salah input = `fail(back, pesan)`, TIDAK lagi jadi kosong diam-diam. `num` dihapus dari `format.ts` (diganti `raw`).
+- Impor CSV (`import.ts`): kolom uang (Harga Beli, Nilai Pasar, Nilai Sisa) pakai jenis baru `money`; Masa Manfaat tetap `num` biasa.
+- `disposal.ts` re-export `parseMoney` (tes lama tetap jalan).
+- Tes: `tests/money.test.ts` (masuk `npm test`, total 17 file): ribuan, desimal, tolak ambigu, roundtrip nilai DB -> form, batas, tahun, impor CSV 3 baris. Uji mutasi: matikan pola ribuan -> tes gagal (tidak hampa).
+
+## Status uji (sandbox)
+- `npm test` lulus (17 file), `tsc --noEmit` bersih, `next build` sukses.
+- DB tidak disentuh (tanpa migrasi), jadi uji DB tidak perlu diulang.
+- BELUM: form belum dicoba di browser / Supabase sungguhan (pesan error via `?err=`).
+
+## Batasan / belum
+- Field kustom jenis Angka (`customFields.ts parseNum`) punya parser sendiri: koma -> desimal, titik ribuan hanya bila pola `1.234`; BUKAN uang, tidak diubah.
+- Ekspor CSV menulis angka polos (`1500000.5`), aman dibaca ulang oleh parser baru (diuji).
+- Data lama yang sudah salah tersimpan (mis. 100 padahal 100.000) TIDAK diperbaiki otomatis; cek manual harga beli aset yang diinput lewat form sebelum update ini.
+
+## Berikutnya
+3B template impor tersimpan, lalu 3C API publik + webhook. Kecil: pelepasan massal, hitungan dilepas di dashboard. Gerbang yang menumpuk: UJI E2E Supabase sungguhan (DEPLOY 5-14) + uji HP scan.
+
+
+---
+
+# Update 22: Fase 3B template impor tersimpan - 2026-12-19 (selesai kode)
+Pengguna: "lanjut 3b". Cek awal sesi: point.md upload = point.md zip. Cakupan 3B = PEMETAAN KOLOM yang bisa disimpan (PRD 4.10). Mode "Update" (timpa data ada) TIDAK termasuk (fitur besar sendiri).
+
+## Keputusan desain
+- Template = pemetaan `{kunci field: judul kolom di file}`, per organisasi, per jenis data (aset/personel/vendor). Disimpan jsonb (bukan tabel item terpisah). Nama unik per (org, jenis) tak peka huruf besar (`name_key` generated). Maks 20 per jenis, maks 40 kolom, judul 1-200 karakter.
+- Tanpa pemetaan dari klien = perilaku lama (cocok judul dengan label field). Klien selalu kirim pemetaan hasil tebakan (`autoMap`) setelah file dipilih, jadi file dari template unduhan/ekspor tetap jalan tanpa disentuh.
+- Judul di pemetaan yang tidak ada di file = FATAL (bukan diam-diam kosong); field wajib belum dipetakan = fatal; satu judul dipakai dua field = ditolak; field tak dipetakan = tidak diimpor (kolomnya masuk "Kolom diabaikan").
+- Banding judul: `norm` (huruf kecil, buang non-alfanumerik); judul non-Latin yang norm-nya kosong dibanding lewat `hkey` (supaya `名前` dan `価格` tidak dianggap sama).
+- Hanya admin/manager simpan/hapus (RLS + app); semua anggota org bisa baca. Simpan nama sama = ganti isi (upsert `org_id,kind,name_key`).
+
+## Dibuat / diubah
+- `supabase/migrations/0009_import_templates.sql` (JALANKAN setelah 0008): tabel, trigger cek isi pemetaan + batas 20, RLS (select anggota, tulis admin/manager), grant eksplisit, `created_by default auth.uid()`.
+- `src/lib/import.ts`: `buildRows(kind, parsed, refs, mapping?)`, `autoMap`, `cleanMapping`, `cleanTemplateName`, `hkey`, `MAX_TEMPLATES`; `isKind` pakai `Object.hasOwn` (dulu `"toString" in SPECS` = true).
+- `import/actions.ts`: `runImport` baca `mapping` (JSON, divalidasi ulang di server), `saveImportTemplate`, `deleteImportTemplate`.
+- `import/ImportForm.tsx` ditulis ulang: baca judul + 1 baris contoh dari 64 KB awal file di browser (dekode sama dengan server: UTF-8 ketat, fallback Windows-1252), dropdown pemetaan per field, pilih template, peringatan judul hilang, simpan template. `import/page.tsx`: muat template, kartu "Template pemetaan" + Hapus, Flash.
+- Tes: `tests/importTemplates.test.ts` (masuk `npm test`, total 18 file). Smoke SQL 9l; total error DB diharapkan = 85. `docs/DEPLOY.md` bagian 15. PRD 3.3 ditandai.
+
+## Bug ditemukan saat uji
+- Trigger DB: pemetaan bukan objek (mis. array) memberi error mentah "cannot call jsonb_each on a non-object" karena trigger jalan sebelum CHECK. Ditambah cek eksplisit dengan pesan jelas.
+- Dua kesalahan di tes SQL saya (CTE ubah-data di dalam subquery; hitungan 22 bukan 23). Bukan bug kode.
+- Uji mutasi: matikan fatal "judul tak ada di file" -> tes gagal (tidak hampa).
+
+## Status uji (sandbox)
+- `npm test` lulus (18 file), `tsc --noEmit` bersih, `next build` sukses, DB Postgres 16: 85=85 OK (Postgres dipasang ulang lewat apt; `node_modules` dipasang ulang `npm ci`).
+- BELUM: UI pemetaan belum dicoba di browser (dropdown, hydration, `router.refresh` setelah simpan, `slice().arrayBuffer()` file besar); upsert `onConflict: "org_id,kind,name_key"` ke PostgREST sungguhan (kolom generated); semua "BELUM" update 10-21 masih berlaku.
+
+## Batasan / belum
+- Tanpa mode Update (timpa), tanpa pemisah/qualifier bebas (parser sudah auto `, ; tab`), tanpa pratinjau beberapa baris (hanya 1 baris contoh per kolom), nilai picklist baru TIDAK dibuat otomatis (tetap error "tidak ditemukan").
+- Mengganti nama template = simpan nama baru + hapus lama (belum ada tombol ubah nama).
+- Template lama dengan field yang sudah tidak ada di kode: field usang dibuang saat template dipakai di form (tidak dikirim ke server), dan hilang dari template saat disimpan ulang.
+
+## Berikutnya
+3C API publik + webhook (terakhir di Fase 3). Kecil: pelepasan massal, hitungan dilepas di dashboard, mode Update impor. Gerbang yang menumpuk: UJI E2E Supabase sungguhan (DEPLOY 5-15) + uji HP scan.
+
+
+---
+
+# Update 23: Fase 3C API publik + webhook - 2026-12-19 (selesai kode) -> FASE 3 SELESAI KODE
+Pengguna: "cek point.md kerjakan step 3c". Cek awal sesi: point.md upload = point.md zip (identik).
+
+## Keputusan desain
+- API v1 BACA SAJA (GET/HEAD). Alasan: RPC tulis (checkout dll) memakai `auth.uid()` + cek peran; dari service_role tidak bisa. Tulis lewat API = pekerjaan terpisah.
+- Kunci API per org, hanya admin: `amk_` + 43 char base64url; simpan SHA-256 saja; tampil sekali (state form `useActionState`, bukan URL). Maks 20 aktif, kedaluwarsa opsional (30/90/365 hari), cabut = `revoked_at`. API memakai klien service_role: SETIAP query wajib `.eq("org_id")` (diuji: tiap query ke tabel data dicek ada filter org, tak ada `select *`).
+- Webhook: trigger DB mengisi antrean `webhook_deliveries` (satu baris per endpoint berlangganan, payload snapshot saat kejadian). Pengirim = worker server. Minimal-sekali (bisa ganda; dedup lewat `id`). Tanda tangan `X-AssetManager-Signature: t=..,v1=HMAC_SHA256(secret,"t.body")`. Retry +1/5/30 mnt, +2/12 jam, lalu dead (6 percobaan). 10 dead berturut-turut = endpoint dimatikan otomatis. Simpan terkirim 14 hari, dead 30 hari.
+- Anti-SSRF: URL wajib https, tanpa user:pass, bukan IP/host internal; DAN saat konek `lookup` node:https menolak alamat non-publik (tak ada celah DNS-rebinding); redirect tidak diikuti; IPv6 default-tolak (hanya 2000::/3 bukan dokumentasi/Teredo; 6to4 dan ::ffff: dicek IPv4-nya). URL dicek ulang saat kirim.
+- Secret webhook tidak bisa dibaca role authenticated (hak kolom); hanya service_role. Hash kunci API juga tak bisa dibaca dari browser. Akibat: query ke dua tabel itu WAJIB sebut kolom (bukan `select *`).
+- Cron: `vercel.json` tambah `/api/cron/webhooks` 01:30 UTC (Hobby: 1x/hari). Untuk cepat: Pro tiap menit, atau pemanggil luar + `CRON_SECRET`, atau tombol "Jalankan antrean sekarang" di UI.
+
+## Dibuat
+- `supabase/migrations/0010_api_webhooks.sql` (JALANKAN setelah 0009): `api_keys`, `webhook_endpoints` (maks 10/org, CHECK events <@ daftar 11 peristiwa), `webhook_deliveries`; trigger pada `asset_history` (checked_out/in, audited, location_changed, status_changed, disposed, reinstated), `assets` (created, deleted=soft delete), `service_entries` (created; completed saat `completed_on` terisi, termasuk entri langsung selesai = created+completed); RPC `enqueue_webhook_test`, `retry_webhook_delivery` (admin); service_role: `claim_webhook_deliveries(limit, org)` (`for update skip locked`, ambil ulang yang macet >5 mnt), `purge_webhook_deliveries`.
+- `src/lib/`: `webhookEvents.ts` (daftar peristiwa, aman di klien), `webhook.ts` (isPublicIp, validateWebhookUrl, guardedLookup, sign/verifySignature, httpsPost, deliverOne, nextState), `webhookRun.ts` (worker), `apiKeys.ts`, `apiRoutes.ts` (router + serializer), `cronAuth.ts` (dipakai juga oleh cron reminders).
+- Rute: `/api/v1/[[...path]]` (me, assets, assets/{id|nomor}, .../history, personnel, vendors, asset_types, locations, custom_fields), `/api/cron/webhooks`. Middleware: `/api/v1/*` dan cron langsung lewat tanpa panggilan Supabase Auth.
+- UI `/settings/api` (admin saja; tombol di `/settings`): kunci, endpoint (uji, aktif/mati, hapus), antrean 20 terakhir + hitungan + kirim ulang + jalankan sekarang. `src/components/ApiForms.tsx`.
+- Dokumen: `docs/API.md` (referensi + contoh verifikasi HMAC), `docs/DEPLOY.md` bagian 16, PRD 3C ditandai.
+- Tes baru (masuk `npm test`, total 21 file): `webhook.test.ts` (IP publik/privat v4+v6, validasi URL termasuk trik desimal/hex/oktal, guardedLookup, HMAC, deliverOne, jadwal ulang, daftar peristiwa app = CHECK migrasi), `api.test.ts` (kunci cabut/kedaluwarsa/throttle, filter, kursor, 400/404/405, isolasi org, invarian org_id), `webhookRun.test.ts` (retry, dead, auto-disable, org, batch, macet, balapan kirim-ulang), `tests/fakeDb.ts`. Smoke SQL 9m; total error DB diharapkan = 113.
+
+## Status uji (sandbox)
+- `npm test` lulus (21 file), `tsc --noEmit` bersih, `next build` sukses (+ /api/v1, /api/cron/webhooks, /settings/api), DB Postgres 16: 113=113 OK.
+- Uji mutasi: 13 mutan (aturan IP, user:pass, cek tanda tangan, batas percobaan, filter org, soft delete, disposed, cabut, kedaluwarsa, guard status sending, auto-disable, p_org) semua gagal-terdeteksi.
+- Uji soket nyata (adhoc, bukan di suite): server HTTPS self-signed lokal: POST + header + badan benar, redirect 302 tak diikuti, respons besar dipotong, timeout 10 dtk jalan, `localhost` ditolak guardedLookup.
+- BELUM: Supabase/Vercel sungguhan (PostgREST `.or`, `.gte`, `.not`, `rpc` claim; cron Vercel; trigger di basis data nyata dengan RLS); penerima webhook nyata (webhook.site); tampilan UI di browser (useActionState, tombol Salin); kolom grant `api_keys`/`webhook_endpoints` lewat PostgREST (select kolom eksplisit sudah dipakai di UI).
+
+## Bug ditemukan + diperbaiki
+- Worker: endpoint milik org lain (id cocok, org beda) dianggap pending/retry, bukan dead. Diperbaiki (tes menangkap).
+- Impor client component dari `webhook.ts` menarik `node:crypto` ke bundel klien (build gagal). Daftar peristiwa dipisah ke `webhookEvents.ts`.
+- Node strip-types menolak parameter properties (`constructor(public x)`); dihindari di lib yang diuji.
+
+## Batasan / belum
+- Tanpa rate limit di aplikasi; API tulis tidak ada; endpoint webhook tidak bisa diedit (hapus + buat ulang), tanpa rotasi secret; tanpa filter per tipe/lokasi di langganan; tanpa pagination `history`; urut API menurut `id` (bukan nomor aset).
+- Peristiwa edit data biasa (ubah nama, harga) TIDAK ada; hanya 11 peristiwa di atas. Impor massal membuat satu pengiriman per aset per endpoint.
+- Cron Hobby 1x/hari: webhook tidak real-time tanpa Pro / pemanggil luar.
+- Kunci API membaca semua (harga, email, telepon personel); tidak ada scope per sumber daya.
+
+## Berikutnya
+FASE 3 SELESAI KODE (3A, 3B, 3C). Gerbang yang terus menumpuk: UJI E2E Supabase sungguhan (DEPLOY 5-16) + uji HP scan + cetak. Opsi: mode Update impor, API tulis (RPC dengan service_role perlu varian bertanda org+aktor), pelepasan massal, hitungan dilepas di dashboard, kolom/field kustom di CSV+laporan, kontrak servis berakhir -> email, edit entri servis, master bertingkat + ubah nama, responsif layar kecil, pertanyaan terbuka PRD bagian 10.

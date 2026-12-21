@@ -12,7 +12,7 @@ export default async function ServiceOverview() {
   const open = await fetchAll((a, b) => s.from("service_entries").select("id,asset_id,description,due_on,labor_cost,parts_cost,tax_cost,completed_on,next_due_on").eq("org_id", org.id).is("completed_on", null).lte("due_on", horizon).order("due_on").range(a, b), 2000);
   const ids = [...new Set(open.map((r: any) => r.asset_id))] as string[];
   const amap = new Map<string, any>();
-  for (let i = 0; i < ids.length; i += 100) { const { data } = await s.from("assets").select("id,asset_number,name").eq("org_id", org.id).is("deleted_at", null).in("id", ids.slice(i, i + 100)); (data ?? []).forEach((a: any) => amap.set(a.id, a)); }
+  for (let i = 0; i < ids.length; i += 100) { const { data } = await s.from("assets").select("id,asset_number,name").eq("org_id", org.id).is("deleted_at", null).is("disposed_on", null).in("id", ids.slice(i, i + 100)); (data ?? []).forEach((a: any) => amap.set(a.id, a)); }
   const rows = open.filter((r: any) => amap.has(r.asset_id));
   const late = rows.filter((r: any) => r.due_on < today).length;
   return (<>

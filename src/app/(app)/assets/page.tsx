@@ -25,6 +25,7 @@ export default async function Assets({ searchParams }: { searchParams: Promise<{
 
   let qb = s.from("assets").select(selectList(keys), { count: "exact" })
     .eq("org_id", org.id).is("deleted_at", null);
+  qb = sp.f === "disposed" ? qb.not("disposed_on", "is", null) : qb.is("disposed_on", null);
   if (q) qb = qb.or(`name.ilike.%${q}%,asset_number.ilike.%${q}%,serial_number.ilike.%${q}%,brand.ilike.%${q}%,model.ilike.%${q}%`);
   if (sp.type) qb = qb.eq("asset_type_id", sp.type);
   if (sp.loc) qb = qb.eq("location_id", sp.loc);
@@ -59,7 +60,7 @@ export default async function Assets({ searchParams }: { searchParams: Promise<{
         <div className="relative"><Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" /><input name="q" defaultValue={sp.q} placeholder="Cari nama, nomor, seri, merek..." className="input pl-9" /></div>
         <Select name="type" empty="Semua tipe" value={sp.type} options={(ft.data ?? []).map((x: any) => ({ id: x.id, label: x.name }))} />
         <Select name="loc" empty="Semua lokasi" value={sp.loc} options={(fl.data ?? []).map((x: any) => ({ id: x.id, label: x.name }))} />
-        <select name="f" defaultValue={sp.f ?? ""} className="input"><option value="">Semua</option><option value="out">Dipinjam</option><option value="overdue">Terlambat</option></select>
+        <select name="f" defaultValue={sp.f ?? ""} className="input"><option value="">Aktif</option><option value="out">Dipinjam</option><option value="overdue">Terlambat</option><option value="disposed">Dilepas</option></select>
         <button className="btn-navy">Terapkan</button>
       </form>
       <ColumnsPanel keys={keys} custom={cu.fields} back={base} />

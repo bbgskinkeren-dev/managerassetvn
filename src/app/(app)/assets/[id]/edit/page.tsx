@@ -11,5 +11,6 @@ export default async function EditAsset({ params, searchParams }: { params: Prom
   if (!can.write) redirect(`/assets/${id}`);
   const { data: a } = await supabase.from("assets").select("*").eq("org_id", org.id).eq("id", id).is("deleted_at", null).maybeSingle();
   if (!a) notFound();
+  if (a.disposed_on) redirect(`/assets/${id}?err=${encodeURIComponent("Aset sudah dilepas. Batalkan pelepasan dulu untuk mengubah data.")}`);
   return (<><PageHead title={`Ubah ${a.asset_number}`} /><Flash sp={sp} /><AssetForm action={updateAsset.bind(null, id)} opts={await assetOpts(supabase, org.id, { status: a.status_id, condition: a.condition_id, method: a.depreciation_method_id })} a={a} custom={await customInputs(supabase, org.id, a.custom)} submit="Simpan perubahan" /></>);
 }

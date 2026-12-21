@@ -2,7 +2,8 @@
 import { revalidatePath } from "next/cache";
 import { getCtx } from "@/lib/ctx";
 import { fail, done } from "@/lib/go";
-import { str, num } from "@/lib/format";
+import { str, raw } from "@/lib/format";
+import { cleanMoney, cleanYears } from "@/lib/money";
 import { loadCustom } from "@/lib/customLoad";
 import { applicable, mergeCustom, readValues, FieldError } from "@/lib/customFields";
 
@@ -15,16 +16,27 @@ async function customFor(s: any, orgId: string, fd: FormData, existing: unknown,
   return merged;
 }
 
-function payload(fd: FormData) {
+/** Angka form: salah input = redirect dengan pesan (dulu diam-diam jadi kosong, "100.000" jadi 100). */
+function numbers(fd: FormData, back: string) {
+  const get = (k: string, label: string, r: ReturnType<typeof cleanMoney>) => (r.ok ? r.value : fail(back, r.error));
+  return {
+    purchase_price: get("purchase_price", "Harga beli", cleanMoney(raw(fd, "purchase_price"), "Harga beli")),
+    market_value: get("market_value", "Nilai pasar", cleanMoney(raw(fd, "market_value"), "Nilai pasar")),
+    scrap_value: get("scrap_value", "Nilai sisa", cleanMoney(raw(fd, "scrap_value"), "Nilai sisa")),
+    recovery_period_years: get("recovery_period_years", "Masa manfaat", cleanYears(raw(fd, "recovery_period_years"), "Masa manfaat")),
+  };
+}
+
+function payload(fd: FormData, back: string) {
   return {
     name: str(fd, "name"), asset_type_id: str(fd, "asset_type_id"), location_id: str(fd, "location_id"),
     manufacturer: str(fd, "manufacturer"), brand: str(fd, "brand"), model: str(fd, "model"), serial_number: str(fd, "serial_number"),
     status_id: str(fd, "status_id"), condition_id: str(fd, "condition_id"), notes: str(fd, "notes"),
     include_in_audit: fd.get("include_in_audit") === "on",
     vendor_id: str(fd, "vendor_id"), account_code: str(fd, "account_code"), po_number: str(fd, "po_number"),
-    purchase_price: num(fd, "purchase_price"), market_value: num(fd, "market_value"), scrap_value: num(fd, "scrap_value"),
+    ...numbers(fd, back),
     purchased_on: str(fd, "purchased_on"), in_service_on: str(fd, "in_service_on"), warranty_ends_on: str(fd, "warranty_ends_on"),
-    recovery_period_years: num(fd, "recovery_period_years"), depreciation_method_id: str(fd, "depreciation_method_id"),
+    depreciation_method_id: str(fd, "depreciation_method_id"),
     loan_agreement_id: str(fd, "loan_agreement_id"), service_agreement_id: str(fd, "service_agreement_id"),
   };
 }
@@ -33,7 +45,7 @@ export async function createAsset(fd: FormData) {
   const { supabase, org, can } = await getCtx();
   if (!can.write) fail("/assets", "Peran Anda tidak boleh menambah aset.");
   const custom = await customFor(supabase, org.id, fd, null, "/assets/new");
-  const { data, error } = await supabase.from("assets").insert({ ...payload(fd), custom, org_id: org.id, asset_number: str(fd, "asset_number") ?? "" }).select("id").single();
+  const { data, error } = await supabase.from("assets").insert({ ...payload(fd, "/assets/new"), custom, org_id: org.id, asset_number: str(fd, "asset_number") ?? "" }).select("id").single();
   if (error) fail("/assets/new", error.code === "23505" ? "Nomor aset sudah dipakai." : error.message);
   revalidatePath("/assets");
   done(`/assets/${data!.id}`, "Aset dibuat.");
@@ -42,8 +54,9 @@ export async function createAsset(fd: FormData) {
 export async function updateAsset(id: string, fd: FormData) {
   const { supabase, org, can } = await getCtx();
   if (!can.write) fail(`/assets/${id}`, "Peran Anda tidak boleh mengubah aset.");
-  const { data: cur } = await supabase.from("assets").select("custom").eq("org_id", org.id).eq("id", id).maybeSingle();
-  const upd: Record<string, unknown> = { ...payload(fd), custom: await customFor(supabase, org.id, fd, cur?.custom, `/assets/${id}/edit`) };
+  const { data: cur } = await supabase.from("assets").select("custom,disposed_on").eq("org_id", org.id).eq("id", id).maybeSingle();
+  if (cur?.disposed_on) fail(`/assets/${id}`, "Aset sudah dilepas. Batalkan pelepasan dulu untuk mengubah data.");
+  const upd: Record<string, unknown> = { ...payload(fd, `/assets/${id}/edit`), custom: await customFor(supabase, org.id, fd, cur?.custom, `/assets/${id}/edit`) };
   const nomor = str(fd, "asset_number");
   if (nomor) upd.asset_number = nomor;
   const { error } = await supabase.from("assets").update(upd).eq("org_id", org.id).eq("id", id);

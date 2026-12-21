@@ -1,11 +1,13 @@
 import { parseNumber, parseDate, parseBool, unguard } from "./csv.ts";
+import { cleanMoney } from "./money.ts";
 
 export type Kind = "assets" | "personnel" | "vendors";
 export type RefName = "asset_types" | "locations" | "vendors" | "pgroups" | "status" | "condition" | "method" | "job" | "pstatus";
-export type Col = { label: string; field: string; kind?: "text" | "num" | "date" | "bool" | "email" | "ref"; ref?: RefName; req?: boolean; example?: string };
+export type Col = { label: string; field: string; kind?: "text" | "num" | "money" | "date" | "bool" | "email" | "ref"; ref?: RefName; req?: boolean; example?: string };
 
 const t = (label: string, field: string, example = "", req = false): Col => ({ label, field, example, req });
 const n = (label: string, field: string, example = ""): Col => ({ label, field, kind: "num", example });
+const m = (label: string, field: string, example = ""): Col => ({ label, field, kind: "money", example });
 const d = (label: string, field: string, example = ""): Col => ({ label, field, kind: "date", example });
 const r = (label: string, field: string, ref: RefName, example = ""): Col => ({ label, field, kind: "ref", ref, example });
 
@@ -18,7 +20,7 @@ export const SPECS: Record<Kind, { title: string; table: string; numberField: st
       t("Pabrikan", "manufacturer"), t("Merek", "brand", "Lenovo"), t("Model", "model", "ThinkPad E14"), t("Nomor Seri", "serial_number", "SN123456"),
       r("Status", "status_id", "status", "Aktif"), r("Kondisi", "condition_id", "condition", "Baik"), t("Catatan", "notes"),
       r("Vendor", "vendor_id", "vendors"), t("Kode Akun", "account_code"), t("Nomor PO", "po_number"),
-      n("Harga Beli", "purchase_price", "15000000"), n("Nilai Pasar", "market_value"), n("Nilai Sisa", "scrap_value", "1500000"),
+      m("Harga Beli", "purchase_price", "15000000"), m("Nilai Pasar", "market_value"), m("Nilai Sisa", "scrap_value", "1500000"),
       d("Tanggal Beli", "purchased_on", "2026-01-15"), d("Mulai Dipakai", "in_service_on", "2026-01-20"), d("Garansi Berakhir", "warranty_ends_on", "2028-01-15"),
       n("Masa Manfaat (tahun)", "recovery_period_years", "5"), r("Metode Depresiasi", "depreciation_method_id", "method"),
       { label: "Ikut Audit", field: "include_in_audit", kind: "bool", example: "Ya" },
@@ -42,11 +44,13 @@ export const SPECS: Record<Kind, { title: string; table: string; numberField: st
   },
 };
 
-export const isKind = (k: string): k is Kind => k in SPECS;
+export const isKind = (k: string): k is Kind => Object.hasOwn(SPECS, k);
 
 /** Kunci tabel referensi. byName: nama (huruf kecil) -> daftar id (lebih dari 1 = ambigu). */
 export type Refs = Partial<Record<RefName, { byName: Map<string, string[]>; byId: Map<string, string> }>>;
 export const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+/** Kunci banding judul kolom: norm, tapi judul non-Latin (norm kosong) tetap dibedakan. */
+export const hkey = (s: string) => norm(s) || s.trim().toLowerCase();
 export const mkRef = (rows: { id: string; names: string[] }[]) => {
   const byName = new Map<string, string[]>(), byId = new Map<string, string>();
   for (const x of rows) {
@@ -65,17 +69,29 @@ export type Built = { rows: Record<string, unknown>[]; errors: RowError[]; ignor
  * Ubah hasil parseCsv jadi baris siap insert. Murni (tanpa DB) supaya bisa diuji.
  * `row` pada error = nomor baris di spreadsheet (header = 1).
  */
-export function buildRows(kind: Kind, parsed: string[][], refs: Refs): Built {
+export function buildRows(kind: Kind, parsed: string[][], refs: Refs, mapping?: Mapping): Built {
   const spec = SPECS[kind];
   const out: Built = { rows: [], errors: [], ignored: [], total: 0 };
   if (parsed.length === 0) return { ...out, fatal: "File kosong." };
-  const head = parsed[0].map((h) => norm(unguard(h)));
+  const head = parsed[0].map((h) => (mapping ? hkey : norm)(unguard(h)));
   const idx = new Map<string, number>(); // field -> kolom
   const known = new Set<string>();
-  for (const c of spec.cols) known.add(norm(c.label));
-  for (const c of spec.cols) { const i = head.indexOf(norm(c.label)); if (i >= 0) idx.set(c.field, i); }
+  if (mapping) {
+    // pemetaan tersimpan/manual: field -> judul kolom di file. Judul yang dipetakan tapi tak ada di file = fatal (bukan diam-diam kosong).
+    const missing: string[] = [];
+    for (const c of spec.cols) {
+      const h = mapping[c.field]; if (h === undefined) continue;
+      known.add(hkey(h));
+      const i = head.indexOf(hkey(h));
+      if (i >= 0) idx.set(c.field, i); else missing.push(`"${h}" (untuk ${c.label})`);
+    }
+    if (missing.length) return { ...out, fatal: `Kolom ini tidak ada di file: ${missing.join(", ")}. Periksa pemetaan atau pilih template lain.` };
+  } else {
+    for (const c of spec.cols) known.add(norm(c.label));
+    for (const c of spec.cols) { const i = head.indexOf(norm(c.label)); if (i >= 0) idx.set(c.field, i); }
+  }
   out.ignored = parsed[0].filter((h, i) => h.trim() && !known.has(head[i]));
-  for (const c of spec.cols) if (c.req && !idx.has(c.field)) return { ...out, fatal: `Kolom wajib "${c.label}" tidak ada di baris judul.` };
+  for (const c of spec.cols) if (c.req && !idx.has(c.field)) return { ...out, fatal: mapping ? `Kolom wajib "${c.label}" belum dipetakan.` : `Kolom wajib "${c.label}" tidak ada di baris judul.` };
 
   const seen = new Set<string>();
   parsed.slice(1).forEach((cells, k) => {
@@ -93,6 +109,7 @@ export function buildRows(kind: Kind, parsed: string[][], refs: Refs): Built {
         continue;
       }
       switch (c.kind) {
+        case "money": { const v = cleanMoney(raw, `"${c.label}"`); if (!v.ok) errs.push(v.error); else rec[c.field] = v.value; break; }
         case "num": { const v = parseNumber(raw); if (v === undefined) errs.push(`"${c.label}" bukan angka: ${raw}`); else if (c.field === "recovery_period_years" && v !== null && v <= 0) errs.push(`"${c.label}" harus lebih dari 0`); else rec[c.field] = v; break; }
         case "date": { const v = parseDate(raw); if (v === undefined) errs.push(`"${c.label}" bukan tanggal valid (pakai yyyy-mm-dd atau dd/mm/yyyy): ${raw}`); else rec[c.field] = v; break; }
         case "bool": { const v = parseBool(raw); if (v === undefined) errs.push(`"${c.label}" harus Ya atau Tidak: ${raw}`); else rec[c.field] = v ?? true; break; }
@@ -117,4 +134,45 @@ export function buildRows(kind: Kind, parsed: string[][], refs: Refs): Built {
   if (out.total === 0) out.fatal = "Tidak ada baris data.";
   else if (out.total > spec.max) out.fatal = `Maksimal ${spec.max} baris per impor (file punya ${out.total}). Pecah file.`;
   return out;
+}
+
+// ---- Template impor tersimpan (3B): pemetaan field -> judul kolom file ----
+export type Mapping = Record<string, string>;
+export const MAX_TEMPLATES = 20;
+
+/** Tebakan awal: judul kolom file yang sama dengan label field (tak peka huruf besar/spasi ganda). */
+export function autoMap(kind: Kind, headers: string[]): Mapping {
+  const out: Mapping = {}; const used = new Set<number>();
+  const hs = headers.map((h) => norm(unguard(h)));
+  for (const c of SPECS[kind].cols) {
+    const i = hs.findIndex((h, j) => !used.has(j) && h === norm(c.label));
+    if (i >= 0) { out[c.field] = headers[i].trim(); used.add(i); }
+  }
+  return out;
+}
+
+/** Validasi pemetaan dari klien/DB: hanya field dikenal, judul 1-200 karakter, kosong = tidak diimpor (dibuang),
+ *  satu judul tidak boleh dipakai dua field, field wajib harus terpetakan. */
+export function cleanMapping(kind: Kind, raw: unknown): { ok: true; mapping: Mapping } | { ok: false; error: string } {
+  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return { ok: false, error: "Pemetaan tidak valid." };
+  const spec = SPECS[kind]; const fields = new Map(spec.cols.map((c) => [c.field, c]));
+  const out: Mapping = {}; const seen = new Map<string, string>();
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    const col = fields.get(k); if (!col) return { ok: false, error: `Field tidak dikenal: ${k.slice(0, 40)}.` };
+    if (typeof v !== "string") return { ok: false, error: "Pemetaan tidak valid." };
+    const h = v.trim(); if (h === "") continue;
+    if (h.length > 200) return { ok: false, error: `Judul kolom untuk "${col.label}" terlalu panjang (maks 200).` };
+    const key = hkey(h); const other = seen.get(key);
+    if (other) return { ok: false, error: `Kolom file "${h}" dipakai dua kali (${other} dan ${col.label}).` };
+    seen.set(key, col.label); out[k] = h;
+  }
+  for (const c of spec.cols) if (c.req && out[c.field] === undefined) return { ok: false, error: `Kolom wajib "${c.label}" harus dipetakan.` };
+  return { ok: true, mapping: out };
+}
+
+export function cleanTemplateName(raw: string): { ok: true; value: string } | { ok: false; error: string } {
+  const v = (raw ?? "").replace(/\s+/g, " ").trim();
+  if (!v) return { ok: false, error: "Nama template wajib diisi." };
+  if (v.length > 60) return { ok: false, error: "Nama template maksimal 60 karakter." };
+  return { ok: true, value: v };
 }

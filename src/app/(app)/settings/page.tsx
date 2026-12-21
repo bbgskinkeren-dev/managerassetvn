@@ -48,7 +48,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
   const { data: profs } = await s.from("profiles").select("id,full_name").in("id", (members ?? []).map((m: any) => m.user_id));
   const nm = new Map((profs ?? []).map((p: any) => [p.id, p.full_name]));
   return (<>
-    <PageHead title="Pengaturan" sub={org.name} action={org.role !== "operator" ? <Link href="/settings/reminders" className="btn-ghost">Pengingat email</Link> : undefined} /><Flash sp={sp} />
+    <PageHead title="Pengaturan" sub={org.name} action={org.role !== "operator" ? <span className="flex gap-2"><Link href="/settings/reminders" className="btn-ghost">Pengingat email</Link>{can.admin && <Link href="/settings/api" className="btn-ghost">API dan webhook</Link>}</span> : undefined} /><Flash sp={sp} />
     <div className="grid lg:grid-cols-2 gap-5">
       <section className="card space-y-3"><h2 className="font-bold">Anggota</h2>
         <ul className="space-y-2">{(members ?? []).map((m: any) => (

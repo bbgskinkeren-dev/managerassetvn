@@ -30,10 +30,10 @@ export async function loadOrgData(db: Db, orgId: string, today: string, p: Pick<
   if (need.staff) {
     const ent = await fetchAll((a, b) => db.from("service_entries").select("asset_id,due_on,description").eq("org_id", orgId).is("completed_on", null).not("due_on", "is", null).lte("due_on", addDays(today, p.serviceAheadDays)).order("due_on").range(a, b), 20000);
     const ids = uniq(ent.map((e: any) => e.asset_id)) as string[];
-    const as = await inBatches(ids, (part) => db.from("assets").select("id,asset_number,name").eq("org_id", orgId).is("deleted_at", null).in("id", part));
+    const as = await inBatches(ids, (part) => db.from("assets").select("id,asset_number,name").eq("org_id", orgId).is("deleted_at", null).is("disposed_on", null).in("id", part));
     const am = new Map(as.map((a: any) => [a.id, a]));
     out.service = ent.filter((e: any) => am.has(e.asset_id)).map((e: any) => ({ assetNumber: am.get(e.asset_id).asset_number, name: am.get(e.asset_id).name, dueOn: e.due_on, description: e.description }));
-    const w = await fetchAll((a, b) => db.from("assets").select("asset_number,name,warranty_ends_on").eq("org_id", orgId).is("deleted_at", null).gte("warranty_ends_on", today).lte("warranty_ends_on", addDays(today, p.warrantyAheadDays)).order("warranty_ends_on").range(a, b), 20000);
+    const w = await fetchAll((a, b) => db.from("assets").select("asset_number,name,warranty_ends_on").eq("org_id", orgId).is("deleted_at", null).is("disposed_on", null).gte("warranty_ends_on", today).lte("warranty_ends_on", addDays(today, p.warrantyAheadDays)).order("warranty_ends_on").range(a, b), 20000);
     out.warranty = w.map((r: any) => ({ assetNumber: r.asset_number, name: r.name, endsOn: r.warranty_ends_on }));
   }
   return out;

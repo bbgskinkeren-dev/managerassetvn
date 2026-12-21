@@ -19,7 +19,7 @@ async function runAudit(fd: FormData) {
 export default async function Audit({ searchParams }: { searchParams: Promise<{ err?: string; ok?: string; days?: string }> }) {
   const sp = await searchParams; const { supabase: s, org, can } = await getCtx();
   const days = Math.min(3650, Math.max(1, Number(sp.days) || 90));
-  const { data } = await s.from("assets").select("id,asset_number,name,audited_on").eq("org_id", org.id).eq("include_in_audit", true).is("deleted_at", null)
+  const { data } = await s.from("assets").select("id,asset_number,name,audited_on").eq("org_id", org.id).eq("include_in_audit", true).is("deleted_at", null).is("disposed_on", null)
     .or(`audited_on.is.null,audited_on.lt.${tambahHari(hariIni(), -days)}`).order("audited_on", { ascending: true, nullsFirst: true }).limit(100);
   return (<>
     <PageHead title="Audit / stocktake" sub="Tempel nomor aset hasil hitung fisik. Tiap aset dicatat di riwayat dan tanggal audit terisi." /><Flash sp={sp} />

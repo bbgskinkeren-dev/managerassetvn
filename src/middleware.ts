@@ -1,7 +1,11 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+const OPEN = ["/api/health", "/api/cron/reminders", "/api/cron/webhooks"];
 export async function middleware(req: NextRequest) {
+  // API publik (kunci API sendiri) dan cron: tanpa sesi Supabase, tanpa panggilan Auth.
+  const path = req.nextUrl.pathname;
+  if (path === "/api/v1" || path.startsWith("/api/v1/") || OPEN.includes(path)) return NextResponse.next();
   let res = NextResponse.next({ request: req });
   const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
     cookies: {

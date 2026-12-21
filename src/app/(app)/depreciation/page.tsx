@@ -11,7 +11,7 @@ export default async function Depreciation({ searchParams }: { searchParams: Pro
   const [{ data: set }, { data: assets }] = await Promise.all([
     s.from("org_settings").select("fiscal_year_end_month").eq("org_id", org.id).maybeSingle(),
     s.from("assets").select("id,asset_number,name,purchase_price,scrap_value,recovery_period_years,in_service_on,purchased_on,depreciation_method_id")
-      .eq("org_id", org.id).is("deleted_at", null).not("purchase_price", "is", null).not("recovery_period_years", "is", null).not("depreciation_method_id", "is", null).order("asset_number").limit(500),
+      .eq("org_id", org.id).is("deleted_at", null).is("disposed_on", null).not("purchase_price", "is", null).not("recovery_period_years", "is", null).not("depreciation_method_id", "is", null).order("asset_number").limit(500),
   ]);
   const rows = assets ?? [];
   const pv = await lookup(s, "picklist_values", rows.map((r: any) => r.depreciation_method_id), "id,code,display_text");

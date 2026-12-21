@@ -2,7 +2,8 @@
 import { revalidatePath } from "next/cache";
 import { getCtx } from "@/lib/ctx";
 import { parseCsv } from "@/lib/csv";
-import { SPECS, buildRows, isKind, type RowError } from "@/lib/import";
+import { SPECS, buildRows, isKind, cleanMapping, cleanTemplateName, type RowError, type Mapping } from "@/lib/import";
+import { fail, done } from "@/lib/go";
 import { loadRefs, refNames } from "@/lib/refs";
 
 export type ImportResult = { mode: "check" | "import"; kind: string; total: number; valid: number; errors: RowError[]; ignored: string[]; inserted?: number; fatal?: string } | null;
@@ -26,9 +27,18 @@ export async function runImport(_: ImportResult, fd: FormData): Promise<ImportRe
   if (!(f instanceof File) || f.size === 0) return bad("Pilih file CSV dulu.");
   if (f.size > MAX_BYTES) return bad("File terlalu besar (maks 2 MB).");
 
+  // pemetaan kolom dari form (template atau manual); tanpa itu = cocokkan judul kolom dengan label
+  let mapping: Mapping | undefined;
+  const mraw = fd.get("mapping");
+  if (typeof mraw === "string" && mraw.trim()) {
+    let obj: unknown; try { obj = JSON.parse(mraw); } catch { return bad("Pemetaan kolom tidak valid."); }
+    const m = cleanMapping(kind, obj); if (!m.ok) return bad(m.error);
+    mapping = m.mapping;
+  }
+
   const spec = SPECS[kind];
   const refs = await loadRefs(s, org.id, refNames(spec.cols));
-  const built = buildRows(kind, parseCsv(await readText(f)), refs);
+  const built = buildRows(kind, parseCsv(await readText(f)), refs, mapping);
   const res: NonNullable<ImportResult> = { mode, kind, total: built.total, valid: built.rows.length, errors: built.errors, ignored: built.ignored, fatal: built.fatal };
   if (built.fatal) return res;
 
@@ -52,4 +62,33 @@ export async function runImport(_: ImportResult, fd: FormData): Promise<ImportRe
   if (error) return { ...res, fatal: error.code === "23505" ? "Ada nomor yang bentrok saat simpan. Tidak ada data yang masuk." : `Gagal simpan: ${error.message}. Tidak ada data yang masuk.` };
   revalidatePath(`/${kind}`);
   return { ...res, inserted: built.rows.length };
+}
+
+export type TemplateResult = { ok: true; msg: string } | { ok: false; error: string };
+
+/** Simpan pemetaan sebagai template. Nama sama (tak peka huruf besar) = ganti isinya. Hanya admin/manager (RLS juga menjaga). */
+export async function saveImportTemplate(kind: string, name: string, mappingJson: string): Promise<TemplateResult> {
+  if (!isKind(kind)) return { ok: false, error: "Jenis data tidak dikenal." };
+  const { supabase: s, org, can } = await getCtx();
+  if (!can.write) return { ok: false, error: "Peran Anda tidak boleh menyimpan template." };
+  const n = cleanTemplateName(name); if (!n.ok) return n;
+  let obj: unknown; try { obj = JSON.parse(mappingJson); } catch { return { ok: false, error: "Pemetaan kolom tidak valid." }; }
+  const m = cleanMapping(kind, obj); if (!m.ok) return m;
+  const { data: old } = await s.from("import_templates").select("id").eq("org_id", org.id).eq("kind", kind).eq("name_key", n.value.toLowerCase()).maybeSingle();
+  const { error } = await s.from("import_templates").upsert({ org_id: org.id, kind, name: n.value, mapping: m.mapping }, { onConflict: "org_id,kind,name_key" });
+  if (error) return { ok: false, error: error.code === "23514" ? error.message : `Gagal simpan template: ${error.message}` };
+  revalidatePath("/import");
+  return { ok: true, msg: old ? `Template "${n.value}" diganti.` : `Template "${n.value}" disimpan.` };
+}
+
+export async function deleteImportTemplate(id: string, kind: string) {
+  const back = `/import?kind=${isKind(kind) ? kind : "assets"}`;
+  const { supabase: s, org, can } = await getCtx();
+  if (!can.write) fail(back, "Peran Anda tidak boleh menghapus template.");
+  if (!/^[0-9a-f-]{36}$/i.test(id)) fail(back, "Template tidak ditemukan.");
+  const { data, error } = await s.from("import_templates").delete().eq("org_id", org.id).eq("id", id).select("id");
+  if (error) fail(back, error.message);
+  if (!data?.length) fail(back, "Template tidak ditemukan.");
+  revalidatePath("/import");
+  done(back, "Template dihapus.");
 }

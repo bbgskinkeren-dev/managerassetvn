@@ -1,6 +1,6 @@
 import { fetchAll } from "./refs";
 import { hariIni, tambahHari } from "./format";
-import { buildAssets, buildLoans, buildWarranty, buildAuditChecklist, buildHistory, buildFinance, buildService, subtree, MAX_ROWS, KINDS, type Kind, type Params, type Report, type Names } from "./reports";
+import { buildAssets, buildLoans, buildWarranty, buildAuditChecklist, buildHistory, buildFinance, buildService, buildDisposals, subtree, MAX_ROWS, KINDS, type Kind, type Params, type Report, type Names } from "./reports";
 
 const name = (m: Map<string, any>, f = "name") => (id: string | null) => (id ? (m.get(id)?.[f] ?? null) : null);
 
@@ -25,7 +25,7 @@ export async function loadReport(s: any, org: { id: string; name: string }, kind
   const c = { n, today, orgName: org.name, filter: filters.join(", ") || undefined };
 
   const assets = (extra?: (q: any) => any) => fetchAll((a, b) => {
-    let q = s.from("assets").select("*").eq("org_id", org.id).is("deleted_at", null);
+    let q = s.from("assets").select("*").eq("org_id", org.id).is("deleted_at", null).is("disposed_on", null);
     if (typeIds) q = q.in("asset_type_id", typeIds); if (locIds) q = q.in("location_id", locIds);
     if (extra) q = extra(q);
     return q.order("asset_number").range(a, b);
@@ -34,7 +34,7 @@ export async function loadReport(s: any, org: { id: string; name: string }, kind
   const assetsByIds = async (ids: string[]) => {
     const m = new Map<string, any>();
     for (let i = 0; i < ids.length; i += 100) {
-      const { data } = await s.from("assets").select("id,asset_number,name,asset_type_id,location_id").eq("org_id", org.id).in("id", ids.slice(i, i + 100));
+      const { data } = await s.from("assets").select("id,asset_number,name,asset_type_id,location_id,disposed_on,deleted_at").eq("org_id", org.id).in("id", ids.slice(i, i + 100));
       (data ?? []).forEach((a: any) => m.set(a.id, a));
     }
     return m;
@@ -50,8 +50,14 @@ export async function loadReport(s: any, org: { id: string; name: string }, kind
         return q.range(a, b);
       }, MAX_ROWS);
       const amap = await assetsByIds([...new Set(rows.map((r: any) => r.asset_id))] as string[]);
-      for (const [id, a] of amap) if (!inScope(a)) amap.delete(id);
+      for (const [id, a] of amap) if (!inScope(a) || a.disposed_on) amap.delete(id);
       return buildService(rows, amap, c, kind === "service_done" ? "done" : kind === "service_planned" ? "planned" : "overdue", p.from, p.to);
+    }
+    case "disposals": {
+      const rows = await fetchAll((a, b) => s.from("asset_disposals").select("*").eq("org_id", org.id).gte("disposed_on", p.from).lte("disposed_on", p.to).order("disposed_on", { ascending: false }).range(a, b), MAX_ROWS);
+      const amap = await assetsByIds([...new Set(rows.map((r: any) => r.asset_id))] as string[]);
+      for (const [id, a] of amap) if (!inScope(a) || a.deleted_at) amap.delete(id);
+      return buildDisposals(rows, amap, c, p.from, p.to);
     }
     case "assets": return buildAssets(await assets(), c);
     case "loaned": return buildLoans(await assets((q) => q.eq("is_checked_out", true)), c, false);
