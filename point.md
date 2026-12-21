@@ -707,3 +707,13 @@ Pengguna: "cek point.md kerjakan step 3c". Cek awal sesi: point.md upload = poin
 
 ## Berikutnya
 FASE 3 SELESAI KODE (3A, 3B, 3C). Gerbang yang terus menumpuk: UJI E2E Supabase sungguhan (DEPLOY 5-16) + uji HP scan + cetak. Opsi: mode Update impor, API tulis (RPC dengan service_role perlu varian bertanda org+aktor), pelepasan massal, hitungan dilepas di dashboard, kolom/field kustom di CSV+laporan, kontrak servis berakhir -> email, edit entri servis, master bertingkat + ubah nama, responsif layar kecil, pertanyaan terbuka PRD bagian 10.
+
+
+---
+
+# Update 24: header menu + profil - 2026-12-21 (selesai kode)
+Permintaan (anotasi gambar): menu header jangan berpindah posisi, ada animasi + bayangan saat ganti menu; user jadi ikon profil bulat, tombol keluar digabung.
+- `NavTabs.tsx`: lebar slot aktif TETAP 128px (bukan menurut panjang label) -> total lebar menu konstan, tak ada geseran. Transisi lebar/warna/bayangan 300ms, label fade, bayangan kapsul aktif + bayangan wadah, hormati reduced-motion. Perbaiki salah ketik `Wrench` di tab Laporan.
+- `Shell.tsx`: header `lg:flex-nowrap`, blok merek lebar tetap 150px (nama org dipotong), klaster kanan `ml-auto`, kolom cari tak lagi melebar saat fokus. Menu kini tetap di posisi yang sama di semua halaman/akun.
+- `ProfileMenu.tsx` (klien baru): satu tombol bulat inisial; klik = kartu email, peran, organisasi, tombol Keluar (tutup saat klik luar/Esc). Tombol keluar terpisah dihapus.
+- Status: `tsc` bersih, `next build` sukses. BELUM dilihat di browser nyata (cek geser di lebar < 1024px dan HP).
