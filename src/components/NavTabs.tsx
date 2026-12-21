@@ -21,13 +21,13 @@ export default function NavTabs({ role }: { role: string }) {
   const path = usePathname();
   const active = (h: string) => (h === "/" ? path === "/" : path.startsWith(h));
   return (
-    <nav aria-label="Menu utama" className="shrink-0 max-w-full overflow-x-auto flex items-center gap-1.5 bg-white p-1.5 rounded-full border border-slate-200/60 shadow-[0_8px_24px_-8px_rgba(17,34,77,0.25)]">
+    <nav aria-label="Menu utama" className="shrink-0 max-w-full overflow-x-auto lg:overflow-visible flex items-center gap-1.5 bg-white p-1.5 rounded-full border border-slate-200/60 shadow-[0_0_18px_rgba(17,34,77,0.12)]">
       {TABS.filter((t) => !(t.href === "/settings" && role === "viewer")).map(({ href, label, icon: Icon }) => {
         const on = active(href);
         // Lebar slot aktif TETAP (bukan menurut panjang label): total lebar menu konstan, posisi menu tidak bergeser.
         return (
           <Link key={href} href={href} title={label} aria-label={label} aria-current={on ? "page" : undefined}
-            className={`shrink-0 h-[42px] rounded-full overflow-hidden flex items-center justify-center gap-2 text-xs font-semibold whitespace-nowrap transition-[width,background-color,color,box-shadow] duration-300 ease-out motion-reduce:transition-none ${on ? "w-[128px] bg-brand-navy text-white shadow-[0_8px_16px_-4px_rgba(17,34,77,0.55)]" : "w-[42px] bg-white text-brand-navy hover:bg-slate-100"}`}>
+            className={`shrink-0 h-[42px] rounded-full overflow-hidden flex items-center justify-center gap-2 text-xs font-semibold whitespace-nowrap transition-[width,background-color,color,box-shadow] duration-300 ease-out motion-reduce:transition-none ${on ? "w-[128px] bg-brand-navy text-white shadow-[0_2px_8px_-1px_rgba(17,34,77,0.45)]" : "w-[42px] bg-white text-brand-navy hover:bg-slate-100"}`}>
             <Icon className={`w-4 h-4 shrink-0 ${on ? "text-brand-lime" : ""}`} />
             <span className={`truncate transition-opacity duration-300 motion-reduce:transition-none ${on ? "opacity-100 max-w-[78px]" : "opacity-0 w-0 max-w-0"}`}>{label}</span>
           </Link>

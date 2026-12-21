@@ -55,7 +55,7 @@ Aplikasi asli: 1 password database global + mode read-only. Tabel `Users` cuma s
 
 Daftar MVP lengkap:
 - Login, peran, **multi-organisasi (tenant)**, undang anggota
-- Aset (CRUD, tipe hierarkis, lokasi hierarkis, foto, lampiran, catatan)
+- Aset (CRUD, tipe hierarkis, lokasi hierarkis (pohon di /master, SELESAI KODE 2026-12-21), foto, lampiran, catatan)
 - Personel (CRUD, grup hierarkis, foto, status aktif/nonaktif)
 - Vendor (CRUD)
 - Check-out / check-in (satuan dan massal), jatuh tempo, riwayat
@@ -65,7 +65,7 @@ Daftar MVP lengkap:
 - Label barcode (PDF) + scan barcode via keyboard-wedge
 - Audit / stocktake (tempel daftar barcode)
 - Laporan inti + ekspor PDF/CSV
-- Opsi: header/footer laporan, logo, tahun fiskal
+- Opsi: header/footer laporan, logo (SELESAI KODE 2026-12-21, migrasi 0011), tahun fiskal
 
 ### 3.2 Fase 2 (urutan prioritas: depresiasi dulu)
 Urutan keputusan pengguna 2026-12-19: **2A Depresiasi** lebih dulu. 2B dan 2C urutan menyusul (saran: servis, lalu email).

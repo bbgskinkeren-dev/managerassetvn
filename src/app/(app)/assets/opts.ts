@@ -1,3 +1,4 @@
+import { treeSelect } from "@/lib/treeLoad";
 import { picklist } from "@/lib/ctx";
 import { serviceLabel } from "@/lib/agreements";
 import type { AssetOpts } from "./AssetForm";
@@ -7,8 +8,8 @@ import { appliesTo, formValue } from "@/lib/customFields";
 
 export async function assetOpts(s: any, orgId: string, keep: { status?: string | null; condition?: string | null; method?: string | null } = {}): Promise<AssetOpts> {
   const [types, locs, vendors, status, cond, methods, loanAg, svcAg] = await Promise.all([
-    s.from("asset_types").select("id,name").eq("org_id", orgId).order("name"),
-    s.from("locations").select("id,name").eq("org_id", orgId).order("name"),
+    treeSelect(s, "asset_types", orgId),
+    treeSelect(s, "locations", orgId),
     s.from("vendors").select("id,name").eq("org_id", orgId).is("deleted_at", null).order("name"),
     picklist(s, orgId, "asset_status", [keep.status]), picklist(s, orgId, "asset_condition", [keep.condition]), picklist(s, orgId, "depreciation_method", [keep.method]),
     s.from("loan_agreements").select("id,name").eq("org_id", orgId).order("name"),

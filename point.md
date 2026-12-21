@@ -717,3 +717,32 @@ Permintaan (anotasi gambar): menu header jangan berpindah posisi, ada animasi + 
 - `Shell.tsx`: header `lg:flex-nowrap`, blok merek lebar tetap 150px (nama org dipotong), klaster kanan `ml-auto`, kolom cari tak lagi melebar saat fokus. Menu kini tetap di posisi yang sama di semua halaman/akun.
 - `ProfileMenu.tsx` (klien baru): satu tombol bulat inisial; klik = kartu email, peran, organisasi, tombol Keluar (tutup saat klik luar/Esc). Tombol keluar terpisah dihapus.
 - Status: `tsc` bersih, `next build` sukses. BELUM dilihat di browser nyata (cek geser di lebar < 1024px dan HP).
+
+Update 24b: bayangan menu dirapikan. Penyebab tak pas: `overflow-x-auto` memotong bayangan kapsul aktif + bayangan offset ke bawah. Sekarang overflow terlihat di layar lg, bayangan wadah merata (0 0 18px), bayangan kapsul aktif kecil (muat di padding 6px).
+
+
+---
+
+# Update 25: logo perusahaan + master bertingkat - 2026-12-21 (selesai kode)
+Pengguna: Fase 0 sudah (uji E2E dianggap lulus); kerjakan logo + tipe/lokasi bertingkat.
+
+## Logo
+- `supabase/migrations/0011_tree_logo.sql` (JALANKAN setelah 0010): CHECK `org_settings.logo_path` harus path org sendiri (`{org_id}/logo/...`); kolom sudah ada sejak 0001.
+- `src/lib/logo.ts` (murni): PNG/JPG/WebP saja (SVG/GIF ditolak), maks 1 MB, cek byte awal. `settings/logo.ts` (aksi `uploadLogo`/`removeLogo`, admin saja; objek lama dihapus; gagal simpan = objek baru dihapus lagi). Rute `/org-logo` (RLS, redirect signed URL 300 dtk). Kartu "Logo perusahaan" di `/settings`. Logo tampil di kop `/print/[kind]` dan `/receipt` (di kiri nama org + header).
+- Tidak ditambahkan ke Shell/label PDF (sengaja).
+
+## Master bertingkat
+- `src/lib/tree.ts` (murni): `flatten` (urut pohon, kedalaman, path; tahan siklus dan induk hilang), `descendantIds`, `canSetParent`, `treeOptions`, `indentLabel`. `src/lib/treeLoad.ts` `treeSelect` = pengganti query dropdown tipe/lokasi/grup (urut pohon, nama menjorok), dipasang di form aset, filter aset, label, check-out, laporan, form personel.
+- `/master` ditulis ulang: tiga pohon menjorok; klik baris > Ubah (nama, induk, barcode lokasi) per baris; induk dipilih dari daftar tanpa diri sendiri + turunan; Tambah dengan induk. Hapus ditolak bila punya anak atau masih dipakai (aset / personel; yang soft-delete tak dihitung). Sebelumnya hapus tipe diam-diam mengosongkan tipe semua asetnya (FK set null).
+- DB: trigger `tg_tree_no_cycle` pada asset_types, locations, personnel_groups (induk bukan diri sendiri/turunan, maks 50 tingkat) = penjaga walau app dilewati.
+- Tes: `tests/tree.test.ts`, `tests/logo.test.ts` (masuk `npm test`, total 23 file); smoke SQL 9n; DB diharapkan = 122. Uji mutasi 6 mutan terdeteksi semua. `docs/DEPLOY.md` bagian 17.
+
+## Bug ditemukan
+- CHECK logo awalnya lolos untuk path bukan-uuid (`path_org` mengembalikan NULL, CHECK dengan NULL = lolos). Diperbaiki `coalesce(..., false)`. CATATAN: CHECK `attachments.storage_path` di 0001 punya lubang sama (hanya bisa dieksploitasi admin/manager untuk org sendiri, dan storage policy tetap menolak unggah); belum diperbaiki.
+
+## Status uji (sandbox)
+- `npm test` lulus (23 file), `tsc` bersih, `next build` sukses (+ /org-logo), DB Postgres 16: 122=122.
+- BELUM: unggah/tampil logo ke Supabase Storage nyata, cetak fisik/PDF dengan logo, tampilan `/master` di browser (details/summary, indentasi, layar kecil).
+
+## Berikutnya
+Sisa PRD: tema tampilan, log sistem (halaman), backup/ekspor penuh, seed `label_templates`, mode Update impor, kolom perjanjian di CSV, field kustom di CSV/laporan, kontrak servis berakhir -> email, edit entri servis. Pertanyaan terbuka PRD 10 (nama produk, model bisnis, jumlah, format nomor aset).

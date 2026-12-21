@@ -1,3 +1,4 @@
+import { treeSelect } from "@/lib/treeLoad";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Printer, Download } from "lucide-react";
@@ -18,7 +19,7 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
   const qs = new URLSearchParams(Object.entries(sp).filter(([, v]) => v != null && v !== "") as [string, string][]).toString();
   const [r, { data: types }, { data: locs }] = await Promise.all([
     loadReport(s, org, kind, p),
-    s.from("asset_types").select("id,name").eq("org_id", org.id).order("name"), s.from("locations").select("id,name").eq("org_id", org.id).order("name"),
+    treeSelect(s, "asset_types", org.id), treeSelect(s, "locations", org.id),
   ]);
   const opt = (d: any[] | null) => (d ?? []).map((x) => ({ id: x.id, label: x.name }));
   const meta = KINDS.find((k) => k.id === kind)!;

@@ -33,7 +33,7 @@ export default async function Receipt({ searchParams }: { searchParams: Promise<
     byIds(s, "assets", "id,asset_number,name,serial_number,loan_agreement_id", rows.map((h) => h.asset_id)),
     byIds(s, "personnel", "id,first_name,last_name,personnel_number", rows.map((h) => h.personnel_id)),
     byIds(s, "locations", "id,name", rows.map((h) => h.location_id)),
-    s.from("org_settings").select("report_header,report_footer").eq("org_id", org.id).maybeSingle(),
+    s.from("org_settings").select("report_header,report_footer,logo_path").eq("org_id", org.id).maybeSingle(),
   ]);
   const agrRows = await byIds(s, "loan_agreements", "id,name,body", (assetRows as AssetRow[]).map((a) => a.loan_agreement_id));
   const receipts = buildReceipts(kind, rows,
@@ -53,8 +53,13 @@ export default async function Receipt({ searchParams }: { searchParams: Promise<
       {receipts.map((r, ri) => (
         <section key={ri} className="page max-w-[800px] mx-auto print:max-w-none mb-10 print:mb-0">
           <header className="border-b-2 border-slate-800 pb-2 mb-3">
-            <div className="text-xs font-bold uppercase tracking-wider">{org.name}</div>
-            {set?.report_header && <div className="text-[11px] whitespace-pre-line">{set.report_header}</div>}
+            <div className="flex items-center gap-3">
+              {set?.logo_path && /* eslint-disable-next-line @next/next/no-img-element */ <img src="/org-logo" alt="" className="h-14 w-auto max-w-[180px] object-contain shrink-0" />}
+              <div>
+                <div className="text-xs font-bold uppercase tracking-wider">{org.name}</div>
+                {set?.report_header && <div className="text-[11px] whitespace-pre-line">{set.report_header}</div>}
+              </div>
+            </div>
             <h1 className="text-xl font-extrabold mt-1">{title}</h1>
           </header>
           <dl className="grid grid-cols-[110px_1fr] gap-y-0.5 text-sm mb-3">

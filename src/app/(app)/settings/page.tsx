@@ -5,6 +5,7 @@ import { ROLE_LABEL, str, tgl } from "@/lib/format";
 import { fail, done } from "@/lib/go";
 import Link from "next/link";
 import { PageHead, Flash, Field, Pill } from "@/components/ui";
+import { uploadLogo, removeLogo } from "./logo";
 
 const ROLES = ["admin", "manager", "operator", "viewer"];
 
@@ -68,5 +69,10 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         <Field label="Header laporan"><input name="report_header" defaultValue={set.report_header ?? ""} className="input" /></Field>
         <Field label="Footer laporan"><input name="report_footer" defaultValue={set.report_footer ?? ""} className="input" /></Field>
         <button className="btn-navy">Simpan</button></form>)}
+      {can.admin && set && (<section className="card space-y-3"><h2 className="font-bold">Logo perusahaan</h2>
+        {set.logo_path ? <div className="bg-white border border-slate-200 rounded-2xl p-3 inline-block"><img src="/org-logo" alt="Logo perusahaan" className="h-16 w-auto max-w-[240px] object-contain" /></div> : <p className="text-sm text-brand-muted">Belum ada logo.</p>}
+        <form action={uploadLogo} className="space-y-2"><input type="file" name="file" required accept="image/png,image/jpeg,image/webp" className="input !h-auto py-2" /><button className="btn-navy">{set.logo_path ? "Ganti logo" : "Unggah logo"}</button></form>
+        {set.logo_path && <form action={removeLogo}><button className="btn-danger">Hapus logo</button></form>}
+        <p className="text-xs text-brand-muted">PNG, JPG, atau WebP, maks 1 MB (latar transparan paling rapi). Tampil di kop laporan cetak dan struk check-out/in.</p></section>)}
     </div></>);
 }

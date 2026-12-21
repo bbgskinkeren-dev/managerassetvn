@@ -1,3 +1,4 @@
+import { treeSelect } from "@/lib/treeLoad";
 import Link from "next/link";
 import { Plus, Search, Download, Upload } from "lucide-react";
 import { getCtx, lookup } from "@/lib/ctx";
@@ -41,7 +42,7 @@ export default async function Assets({ searchParams }: { searchParams: Promise<{
     lookup(s, "asset_types", need.types), lookup(s, "locations", need.locs),
     lookup(s, "picklist_values", need.pick, "id,display_text"), lookup(s, "personnel", need.people, "id,first_name,last_name"),
     lookup(s, "vendors", need.vendors),
-    s.from("asset_types").select("id,name").eq("org_id", org.id).order("name"), s.from("locations").select("id,name").eq("org_id", org.id).order("name"),
+    treeSelect(s, "asset_types", org.id), treeSelect(s, "locations", org.id),
   ]);
 
   const keep = new URLSearchParams(); for (const k of ["q", "type", "loc", "f"] as const) if (sp[k]) keep.set(k, sp[k]!);

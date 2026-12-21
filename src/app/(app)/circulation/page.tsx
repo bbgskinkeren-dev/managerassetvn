@@ -1,3 +1,4 @@
+import { treeSelect } from "@/lib/treeLoad";
 import Link from "next/link";
 import { getCtx, picklist } from "@/lib/ctx";
 import { PageHead, Flash, Field, Select } from "@/components/ui";
@@ -10,7 +11,7 @@ export default async function Circulation({ searchParams }: { searchParams: Prom
   const tab = sp.tab === "in" ? "in" : "out";
   const [people, locs, status] = await Promise.all([
     s.from("personnel").select("id,first_name,last_name,personnel_number").eq("org_id", org.id).is("deleted_at", null).order("first_name"),
-    s.from("locations").select("id,name").eq("org_id", org.id).order("name"), picklist(s, org.id, "asset_status"),
+    treeSelect(s, "locations", org.id), picklist(s, org.id, "asset_status"),
   ]);
   const opt = { locations: (locs.data ?? []).map((x: any) => ({ id: x.id, label: x.name })), status: status.map((x: any) => ({ id: x.id, label: x.display_text })) };
   const tabCls = (on: boolean) => `btn ${on ? "bg-brand-navy text-white" : "bg-white text-brand-navy border border-slate-200"}`;

@@ -16,7 +16,7 @@ export default async function PrintReport({ params, searchParams }: { params: Pr
   const { supabase: s, org } = await getCtx();
   const [r, { data: set }] = await Promise.all([
     loadReport(s, org, kind, parseParams((k) => sp[k], hariIni())),
-    s.from("org_settings").select("report_header,report_footer").eq("org_id", org.id).maybeSingle(),
+    s.from("org_settings").select("report_header,report_footer,logo_path").eq("org_id", org.id).maybeSingle(),
   ]);
   return (
     <div className="bg-white text-slate-900 min-h-screen p-6 print:p-0">
@@ -27,8 +27,13 @@ export default async function PrintReport({ params, searchParams }: { params: Pr
       </div>
       <div className="max-w-[1100px] mx-auto print:max-w-none">
         <header className="mb-3 border-b-2 border-slate-800 pb-2">
-          <div className="text-xs font-bold uppercase tracking-wider">{org.name}</div>
-          {set?.report_header && <div className="text-[11px] whitespace-pre-line">{set.report_header}</div>}
+          <div className="flex items-center gap-3">
+            {set?.logo_path && /* eslint-disable-next-line @next/next/no-img-element */ <img src="/org-logo" alt="" className="h-14 w-auto max-w-[180px] object-contain shrink-0" />}
+            <div>
+              <div className="text-xs font-bold uppercase tracking-wider">{org.name}</div>
+              {set?.report_header && <div className="text-[11px] whitespace-pre-line">{set.report_header}</div>}
+            </div>
+          </div>
           <h1 className="text-xl font-extrabold mt-1">{r.title}</h1>
           {r.subtitle.map((l, i) => <p key={i} className="text-[11px] text-slate-600">{l}</p>)}
         </header>

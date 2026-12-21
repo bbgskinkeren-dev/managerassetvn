@@ -170,3 +170,16 @@ Env: `SUPABASE_SERVICE_ROLE_KEY` dan `CRON_SECRET` (sudah ada dari 2C). Tanpa en
 - [ ] Panggil `curl -H "Authorization: Bearer $CRON_SECRET" https://<domain>/api/cron/webhooks` -> JSON `ok:true`. Tanpa header 401.
 - [ ] Operator/viewer/manager tidak melihat tombol "API dan webhook" dan tidak bisa membuka `/settings/api`.
 - [ ] Impor CSV 20 aset dengan endpoint `asset.created` aktif: 20 pengiriman masuk antrean, semua terkirim.
+
+## 17. Uji manual: logo perusahaan + master bertingkat
+- [ ] Jalankan `0011_tree_logo.sql` setelah 0010.
+- [ ] `/settings` (admin): kartu "Logo perusahaan". Unggah PNG: pratinjau tampil. File .svg / .gif / > 1 MB / .png palsu (isi bukan PNG) ditolak dengan pesan. Ganti logo: yang lama hilang dari Storage (bucket org-files, folder `<org_id>/logo/`). "Hapus logo": kartu kembali "Belum ada logo".
+- [ ] Laporan > Cetak / PDF, dan struk check-out: logo tampil di kiri nama organisasi, ikut tercetak. Tanpa logo: tampilan seperti semula.
+- [ ] Manager dan operator tidak melihat kartu logo. Admin org lain tidak melihat logo org ini.
+- [ ] `/master`: tiga daftar tampil bertingkat (anak menjorok, urut nama). Tambah "Laptop" (akar), tambah "Gaming" dengan induk Laptop: tampil di bawah Laptop.
+- [ ] Klik baris > Ubah: ganti nama, ganti induk (daftar induk tidak memuat dirinya dan turunannya). Pindahkan "Laptop" ke bawah tipe lain: seluruh cabang ikut pindah.
+- [ ] Coba jadikan induk = turunan sendiri lewat URL/form palsu: ditolak ("Induk tidak boleh diri sendiri, turunannya...").
+- [ ] Hapus tipe yang punya anak: ditolak "Masih punya N anak". Hapus tipe/lokasi/grup yang dipakai aset/personel: ditolak "Masih dipakai N ...". Yang kosong terhapus.
+- [ ] Dropdown tipe/lokasi di form aset, filter aset, label, laporan, check-out, grup di form personel: urut pohon, anak menjorok dengan tanda "-".
+- [ ] Lokasi: ubah barcode lewat Ubah, tampil di baris. Barcode dobel ditolak.
+- [ ] Viewer/operator: daftar tampil, tanpa tombol Ubah/Tambah.
