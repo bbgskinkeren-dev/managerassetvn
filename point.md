@@ -858,3 +858,35 @@ Pengguna (dengan screenshot dropdown Peran di Pengaturan): dropdown, pilihan, ta
 ## Batasan
 - Gelembung validasi input teks biasa masih bawaan browser.
 - Tulisan "Tidak ada file yang dipilih" ikut bahasa browser (hanya tombolnya digayakan).
+
+## Diskusi setelah Update 28
+- Pengguna tanya arti "(akar)" di Master (Induk). Jawab: tingkat paling atas, tanpa induk.
+- Usul (belum diputuskan, kode belum diubah): ganti label jadi "Tanpa induk (paling atas)".
+
+# Update 29: label QR code - 2026-12-21 (selesai kode)
+- Pengguna minta kode kotak (QR) selain barcode batang.
+- `/labels`: pilihan "Jenis kode": Barcode batang (default) / QR code. QR di kiri, nama + nomor di kanan. Isi QR = nomor aset saja (bukan QRIS/pembayaran, bukan link).
+- File: `src/lib/label.ts`, `labels/pdf/route.ts`, `LabelForm.tsx`, `labels/page.tsx`, `tests/label.test.ts`.
+- Uji: npm test, tsc, next build lulus; render PDF dicek, QR terbaca decoder zxing. BELUM: cetak fisik + scan kamera HP, scanner gun (harus tipe 2D untuk QR).
+
+## Diskusi: halaman publik saat scan (belum dikerjakan)
+- Pengguna: scan QR membuka halaman data aset; orang umum bisa lihat (termasuk servis).
+- Rancangan: QR berisi URL https://<domain>/a/<token acak>, bukan nomor aset; halaman tanpa login, hanya kolom aman; migration baru + RPC publik terbatas; admin bisa matikan/ganti token; scanner di app tetap mengenali.
+- Jangan tampil publik: harga, keuangan, nama/kontak peminjam, lampiran.
+- Label QR dari Update 29 perlu cetak ulang setelah fitur ini jadi.
+- Menunggu keputusan: cakupan halaman publik (lihat saja / + lapor kerusakan).
+
+# Update 30: halaman publik saat scan QR - 2026-12-21 (selesai kode)
+Keputusan pengguna: orang umum hanya lihat data + status servis (tanpa lapor kerusakan).
+- `supabase/migrations/0013_public_asset.sql` (JALANKAN setelah 0012): `assets.public_token` (acak), `assets.public_page` (default AKTIF untuk semua aset), RPC `public_asset(token)` untuk anon.
+- Halaman `/a/<token>` tanpa login: organisasi, nama, nomor, tipe, lokasi, merek/model, status, kondisi, ketersediaan, jadwal + 10 riwayat servis. TIDAK: harga/biaya, peminjam/teknisi, no. seri, catatan, lampiran. Anggota yang login dapat tombol "Buka di aplikasi".
+- Label QR berisi `<domain>/a/<token>?n=<nomor>`; scanner aplikasi, check-out/in, audit, cari, label mengambil nomor dari link itu.
+- Detail aset: buka halaman, aktif/nonaktif, ganti link.
+- Env baru `NEXT_PUBLIC_APP_URL` (domain untuk QR). Daftar uji: `docs/DEPLOY.md` bagian 19.
+- Label QR dari Update 29 perlu dicetak ulang.
+- Uji sandbox: test:db 127/127, npm test, tsc, build lulus; halaman publik dicek di Chromium dengan Supabase tiruan. BELUM: Supabase asli, scan HP dari cetakan.
+
+# Update 31: kolom Aksi di daftar aset - 2026-12-21 (selesai kode)
+- Permintaan: tombol aksi di tabel `/assets` (sebelumnya harus klik nama).
+- Tombol ikon: Lihat, Ubah (admin/manager), Check-out/in (selain viewer), Cetak label. Aset dilepas: hanya Lihat + Label. Hapus tetap di halaman detail (hindari salah klik).
+- File: `src/app/(app)/assets/page.tsx`. Uji: tsc, build, npm test lulus; tampilan belum dicek di app asli.

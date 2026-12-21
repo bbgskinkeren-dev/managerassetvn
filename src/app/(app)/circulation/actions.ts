@@ -3,10 +3,11 @@ import { revalidatePath } from "next/cache";
 import { getCtx } from "@/lib/ctx";
 import { fail, done } from "@/lib/go";
 import { str, lines, hariIni } from "@/lib/format";
+import { assetFromScan } from "@/lib/scan";
 import { ENTRY, type Kind } from "@/lib/receipt";
 
 async function resolve(s: any, orgId: string, raw: string | null, back: string) {
-  const nums = [...new Set(lines(raw).map((x) => x.trim()))];
+  const nums = [...new Set(lines(raw).map((x) => assetFromScan(x.trim())))];
   if (!nums.length) fail(back, "Isi minimal satu nomor aset.");
   const { data } = await s.from("assets").select("id,asset_number").eq("org_id", orgId).is("deleted_at", null).in("asset_number", nums);
   const found = new Map<string, string>((data ?? []).map((a: any) => [a.asset_number, a.id]));

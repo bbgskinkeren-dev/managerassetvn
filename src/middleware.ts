@@ -19,7 +19,7 @@ export async function middleware(req: NextRequest) {
   });
   const { data: { user } } = await supabase.auth.getUser();
   const p = req.nextUrl.pathname;
-  const open = p.startsWith("/login") || p.startsWith("/auth") || p === "/api/health" || p === "/api/cron/reminders";
+  const open = p.startsWith("/a/") || p.startsWith("/login") || p.startsWith("/auth") || p === "/api/health" || p === "/api/cron/reminders";
   if (!user && !open) { const u = req.nextUrl.clone(); u.pathname = "/login"; u.search = ""; return NextResponse.redirect(u); }
   if (user && p.startsWith("/login")) { const u = req.nextUrl.clone(); u.pathname = "/"; return NextResponse.redirect(u); }
   return res;

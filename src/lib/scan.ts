@@ -3,10 +3,19 @@
 export const SCAN_COOLDOWN_MS = 1500;
 export const MAX_CODE_LEN = 120;
 
+const PUBLIC_URL = /^https?:\/\/[^\s?#]+\/a\/[0-9a-f]{32}\?n=([^\s&#]+)$/i;
+
+/** QR label berisi link halaman publik; di dalam aplikasi yang dipakai nomor asetnya. Teks lain dikembalikan apa adanya. */
+export function assetFromScan(text: string): string {
+  const x = PUBLIC_URL.exec(text.trim());
+  if (!x) return text;
+  try { return decodeURIComponent(x[1]); } catch { return text; }
+}
+
 /** Bersihkan hasil dekode. null = abaikan (kosong, terlalu panjang, bukan teks cetak). */
 export function cleanCode(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
-  const t = raw.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028\u2029\ufeff]/g, "").trim();
+  const t = assetFromScan(raw.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028\u2029\ufeff]/g, "").trim());
   if (!t || t.length > MAX_CODE_LEN) return null;
   return t;
 }

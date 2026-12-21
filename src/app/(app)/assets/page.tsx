@@ -1,7 +1,7 @@
 import Dropdown from "@/components/Dropdown";
 import { treeSelect } from "@/lib/treeLoad";
 import Link from "next/link";
-import { Plus, Search, Download, Upload } from "lucide-react";
+import { Plus, Search, Download, Upload, Eye, Pencil, ArrowRightFromLine, ArrowLeftToLine, Tag } from "lucide-react";
 import { getCtx, lookup } from "@/lib/ctx";
 import { likeSafe, hariIni } from "@/lib/format";
 import { PageHead, Flash, Pill, Empty, Pager, Select } from "@/components/ui";
@@ -10,6 +10,7 @@ import { loadCustom } from "@/lib/customLoad";
 import { CATALOG, cellText, cleanColumns, idsNeeded, selectList, sortFor, type Maps } from "@/lib/gridColumns";
 
 const PER = 25;
+const ACT = "grid place-items-center w-8 h-8 rounded-full border border-slate-200 text-brand-navy hover:bg-slate-100";
 
 export default async function Assets({ searchParams }: { searchParams: Promise<{ q?: string; page?: string; type?: string; loc?: string; f?: string; sort?: string; dir?: string; err?: string; ok?: string }> }) {
   const sp = await searchParams;
@@ -68,8 +69,9 @@ export default async function Assets({ searchParams }: { searchParams: Promise<{
       <ColumnsPanel keys={keys} custom={cu.fields} back={base} />
       <div className="card !p-2">
         {rows.length === 0 ? <Empty>Tidak ada aset.</Empty> : (
-          <div className="overflow-x-auto"><table className="w-full" style={{ minWidth: Math.max(640, keys.length * 130) }}><thead><tr>
+          <div className="overflow-x-auto"><table className="w-full" style={{ minWidth: Math.max(640, keys.length * 130 + 160) }}><thead><tr>
             {keys.map((k) => (<th key={k} className="th">{colDef.get(k)?.sort ? <Link href={sortHref(k)} className="hover:underline">{label(k)}{srt.key === k ? (srt.asc ? " ▲" : " ▼") : ""}</Link> : label(k)}</th>))}
+            <th className="th !text-right">Aksi</th>
           </tr></thead><tbody>
             {rows.map((r: any) => {
               const late = r.is_checked_out && r.due_date && r.due_date < today;
@@ -82,6 +84,14 @@ export default async function Assets({ searchParams }: { searchParams: Promise<{
                     if (k === "custodian") { const v = cellText(k, r, maps); return <td key={k} className="td">{v !== "-" ? <>{v} {late && <Pill tone="rose">Terlambat</Pill>}</> : "-"}</td>; }
                     return <td key={k} className="td">{cellText(k, r, maps)}</td>;
                   })}
+                  <td className="td"><div className="flex justify-end gap-1.5">
+                    <Link href={`/assets/${r.id}`} className={ACT} title="Lihat detail" aria-label={`Lihat detail ${r.name}`}><Eye className="w-3.5 h-3.5" /></Link>
+                    {can.write && sp.f !== "disposed" && <Link href={`/assets/${r.id}/edit`} className={ACT} title="Ubah" aria-label={`Ubah ${r.name}`}><Pencil className="w-3.5 h-3.5" /></Link>}
+                    {can.circulate && sp.f !== "disposed" && (r.is_checked_out
+                      ? <Link href={`/circulation?tab=in&nomor=${encodeURIComponent(r.asset_number)}`} className={ACT} title="Check-in" aria-label={`Check-in ${r.name}`}><ArrowLeftToLine className="w-3.5 h-3.5" /></Link>
+                      : <Link href={`/circulation?tab=out&nomor=${encodeURIComponent(r.asset_number)}`} className={ACT} title="Check-out" aria-label={`Check-out ${r.name}`}><ArrowRightFromLine className="w-3.5 h-3.5" /></Link>)}
+                    <Link href={`/labels?nomor=${encodeURIComponent(r.asset_number)}`} className={ACT} title="Cetak label" aria-label={`Cetak label ${r.name}`}><Tag className="w-3.5 h-3.5" /></Link>
+                  </div></td>
                 </tr>
               );
             })}

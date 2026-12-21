@@ -12,6 +12,7 @@ import Attachments from "@/components/Attachments";
 import ServicePanel from "@/components/ServicePanel";
 import { methodLabel, partyLabel, gainLoss } from "@/lib/disposal";
 import { deleteAsset } from "../actions";
+import { newPublicLink, setPublicPage } from "../publicPage";
 import { reinstateAsset } from "../disposal";
 
 const Row = ({ k, v }: { k: string; v: React.ReactNode }) => (<div className="flex justify-between gap-4 py-1.5 border-b border-slate-100 text-sm"><span className="text-brand-muted">{k}</span><span className="font-semibold text-right">{v ?? "-"}</span></div>);
@@ -93,6 +94,14 @@ export default async function AssetDetail({ params, searchParams }: { params: Pr
             </ul>)}
         </section>
       </div>
+      {a.public_token && (<section className="card mt-5"><div className="flex flex-wrap items-center justify-between gap-3">
+        <div><h2 className="font-bold">Halaman publik (scan QR)</h2>
+          <p className="text-xs text-brand-muted mt-0.5">{a.public_page ? "Aktif: siapa pun yang scan QR atau punya link bisa melihat data ringkas dan jadwal servis." : "Nonaktif: link QR aset ini tidak menampilkan apa pun."}</p></div>
+        <div className="flex flex-wrap gap-2">
+          {a.public_page && <a className="btn-ghost" href={`/a/${a.public_token}`} target="_blank">Buka halaman</a>}
+          {can.write && <form action={setPublicPage.bind(null, id, !a.public_page)}><button className="btn-ghost">{a.public_page ? "Nonaktifkan" : "Aktifkan"}</button></form>}
+          {can.write && <form action={newPublicLink.bind(null, id)}><button className="btn-danger" title="Label QR lama tidak bisa membuka halaman lagi">Ganti link (label lama mati)</button></form>}
+        </div></div></section>)}
       {custom.length > 0 && (<section className="card mt-5"><h2 className="font-bold mb-2">Data kustom</h2>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6">{custom.map((f) => <Row key={f.id} k={f.label} v={display(f, a.custom?.[f.id])} />)}</div></section>)}
       <div className="mt-5"><ServicePanel supabase={s} orgId={org.id} assetId={id} canWrite={can.write && !a.disposed_on} nextDue={a.next_service_due_on} /></div>

@@ -1,3 +1,4 @@
+import { assetFromScan } from "@/lib/scan";
 import DateField from "@/components/DateField";
 import { redirect } from "next/navigation";
 import { getCtx } from "@/lib/ctx";
@@ -11,7 +12,7 @@ async function runAudit(fd: FormData) {
   const { supabase, org, can } = await getCtx();
   if (!can.circulate) fail("/audit", "Peran Anda tidak boleh audit.");
   const nums = lines(str(fd, "nomor")); if (!nums.length) fail("/audit", "Isi minimal satu nomor aset.");
-  const { data, error } = await supabase.rpc("add_audit", { p_org: org.id, p_asset_numbers: nums, p_audited_on: str(fd, "tanggal") ?? hariIni(), p_notes: str(fd, "notes") });
+  const { data, error } = await supabase.rpc("add_audit", { p_org: org.id, p_asset_numbers: nums.map(assetFromScan), p_audited_on: str(fd, "tanggal") ?? hariIni(), p_notes: str(fd, "notes") });
   if (error) fail("/audit", error.message);
   const r: any = data; const nf: string[] = r?.not_found ?? [];
   done("/audit", `Diaudit: ${r?.updated ?? 0}.${nf.length ? ` Tidak ditemukan: ${nf.join(", ")}` : ""}`);

@@ -4,8 +4,8 @@ import { A4, plan, presetById } from "./labelLayout.ts";
 
 export class LabelError extends Error {}
 
-export type LabelItem = { number: string; name: string };
-export type LabelOpts = { preset: string; start: number; org?: string; showName: boolean; showOrg: boolean; border: boolean; dx: number; dy: number };
+export type LabelItem = { number: string; name: string; url?: string };
+export type LabelOpts = { preset: string; start: number; org?: string; showName: boolean; showOrg: boolean; border: boolean; dx: number; dy: number; code?: "bar" | "qr" };
 
 const PT = 72 / 25.4; // mm -> pt
 const MIN_MODULE_MM = 0.17; // di bawah ini pemindai sulit membaca
@@ -34,7 +34,8 @@ export async function renderLabels(items: LabelItem[], o: LabelOpts): Promise<Ui
 
   const pad = Math.min(1.8, p.w * 0.04);
   const inner = p.w - 2 * pad;
-  const tooWide = items.filter((i) => inner / (code128Modules(i.number) + 2 * QUIET) < MIN_MODULE_MM).map((i) => i.number);
+  const qr = o.code === "qr";
+  const tooWide = qr ? [] : items.filter((i) => inner / (code128Modules(i.number) + 2 * QUIET) < MIN_MODULE_MM).map((i) => i.number);
   if (tooWide.length) throw new LabelError(`Nomor terlalu panjang untuk label ${p.w} mm (barcode jadi terlalu rapat): ${[...new Set(tooWide)].slice(0, 5).join(", ")}. Pakai label lebih lebar atau nomor lebih pendek.`);
 
   const doc = await PDFDocument.create();
@@ -64,6 +65,26 @@ export async function renderLabels(items: LabelItem[], o: LabelOpts): Promise<Ui
     if (barH() < barMin) wantOrg = false;
     if (barH() < barMin) wantName = false;
     y = top;
+
+    if (qr) {
+      // QR di kiri, teks di kanan. Isi QR = nomor aset saja (sama dengan barcode batang).
+      const H = top - bottom;
+      const size = Math.min(H, W * 0.48);
+      const m = (bwipjs as any).raw("qrcode", it.url ?? it.number, {})[0] as { pixs: number[]; pixx: number; pixy: number };
+      const cell = size / (m.pixx + 4); // 2 modul zona sunyi tiap sisi, ditambah padding label
+      if (cell / PT < 0.25) throw new LabelError(`Nomor terlalu panjang untuk QR di label ini: ${it.number}. Pakai label lebih besar.`);
+      const qx = X + 2 * cell, qy = bottom + (H - size) / 2 + size - 2 * cell;
+      m.pixs.forEach((on, k) => { if (on) pg.drawRectangle({ x: qx + (k % m.pixx) * cell, y: qy - (Math.floor(k / m.pixx) + 1) * cell, width: cell, height: cell, color: rgb(0, 0, 0) }); });
+      const tx = X + size + 1 * PT, tw = W - size - 1 * PT;
+      const lines = [
+        ...(o.showOrg && o.org ? [{ t: o.org, f: reg, s: 5.5 }] : []),
+        ...(o.showName ? [{ t: it.name, f: bold, s: 7 }] : []),
+        { t: it.number, f: reg, s: 8 },
+      ];
+      let ty = bottom + (H + lines.length * 3.6 * PT) / 2;
+      for (const l of lines) { pg.drawText(fit(l.f, safeText(l.t), l.s, tw), { x: tx, y: ty - 2.7 * PT, size: l.s, font: l.f, color: rgb(0, 0, 0) }); ty -= 3.6 * PT; }
+      return;
+    }
 
     if (wantOrg) { const t = fit(reg, safeText(o.org!), 5.5, W); pg.drawText(t, { x: X + (W - reg.widthOfTextAtSize(t, 5.5)) / 2, y: y - 5.5 * 0.9, size: 5.5, font: reg, color: rgb(0.35, 0.35, 0.4) }); y -= LINE_H; }
     if (wantName) { const t = fit(bold, safeText(it.name), 7, W); pg.drawText(t, { x: X + (W - bold.widthOfTextAtSize(t, 7)) / 2, y: y - 7 * 0.9, size: 7, font: bold, color: rgb(0, 0, 0) }); y -= LINE_H; }

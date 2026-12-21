@@ -46,6 +46,14 @@ export default function LabelForm({ types, locations, init }: { types: Opt[]; lo
           {source === "loc" && <Dropdown name="loc" defaultValue={init.loc} className="input"><option value="">Pilih lokasi (termasuk turunannya)</option>{locations.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</Dropdown>}
         </fieldset>
 
+        <fieldset>
+          <legend className="label">Jenis kode</legend>
+          <div className="flex flex-wrap gap-4 text-sm">
+            <label className="flex items-center gap-1.5"><input type="radio" name="code" value="bar" defaultChecked />Barcode batang</label>
+            <label className="flex items-center gap-1.5"><input type="radio" name="code" value="qr" />QR code (kotak)</label>
+          </div>
+        </fieldset>
+
         <label className="block"><span className="label">Kertas label A4</span>
           <Dropdown name="preset" value={preset} onChange={(e) => { setPreset(e.target.value); setStart(1); }} className="input">{PRESETS.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Dropdown>
         </label>

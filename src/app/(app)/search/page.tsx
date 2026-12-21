@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCtx } from "@/lib/ctx";
+import { assetFromScan } from "@/lib/scan";
 import { likeSafe } from "@/lib/format";
 import { PageHead, Empty } from "@/components/ui";
 
@@ -9,7 +10,7 @@ const N = 10;
 export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const sp = await searchParams;
   const { supabase: s, org } = await getCtx();
-  const q = likeSafe(sp.q ?? "");
+  const q = likeSafe(assetFromScan(sp.q ?? ""));
   if (!q) return (<><PageHead title="Pencarian" sub="Cari aset, personel, dan vendor sekaligus." /><Empty>Ketik kata kunci di kolom cari di atas.</Empty></>);
 
   const [a, p, v] = await Promise.all([

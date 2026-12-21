@@ -200,3 +200,10 @@ Env: `SUPABASE_SERVICE_ROLE_KEY` dan `CRON_SECRET` (sudah ada dari 2C). Tanpa en
 - [ ] Mode Gelap: `/print/...` (cetak laporan), `/receipt`, `/login` tetap terang (sengaja). Logo perusahaan di `/settings` tetap di atas latar putih.
 - [ ] Mode Sistem: ganti mode gelap/terang di OS tanpa muat ulang: tampilan ikut berubah. Muat ulang dengan OS gelap: tidak ada kedip terang sesaat.
 - [ ] HP (lebar 360-420 px): menu profil tidak terpotong, tiga tombol tema muat.
+
+## 19. Halaman publik saat scan QR
+- [ ] Jalankan `0013_public_asset.sql` di Supabase (setelah 0012), baru deploy kode.
+- [ ] Set env `NEXT_PUBLIC_APP_URL` di Vercel = domain produksi, lalu redeploy.
+- [ ] Cetak 1 label QR, scan pakai kamera HP tanpa login: data ringkas + servis tampil; harga dan peminjam tidak ada.
+- [ ] Detail aset: Nonaktifkan = link kosong; Ganti link = label lama mati.
+- [ ] Scan label yang sama lewat tombol scan di aplikasi (check-out/in, audit, cari) = terbaca nomor aset.

@@ -1,5 +1,6 @@
 import { getCtx } from "@/lib/ctx";
 import { LabelError, renderLabels, type LabelItem } from "@/lib/label";
+import { assetFromScan } from "@/lib/scan";
 import { presetById } from "@/lib/labelLayout";
 import { hariIni } from "@/lib/format";
 
@@ -25,7 +26,7 @@ export async function POST(req: Request) {
   let assets: LabelItem[] = [];
 
   if (source === "nums") {
-    const tokens = [...new Set(String(fd.get("nums") ?? "").split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean))];
+    const tokens = [...new Set(String(fd.get("nums") ?? "").split(/[\s,;]+/).map((x) => assetFromScan(x.trim())).filter(Boolean))];
     if (!tokens.length) return text("Isi minimal satu nomor aset.");
     if (tokens.length > MAX_LABELS) return text(`Maksimal ${MAX_LABELS} nomor.`);
     const found = new Map<string, LabelItem>();
@@ -50,6 +51,18 @@ export async function POST(req: Request) {
     if (!assets.length) return text("Tidak ada aset di pilihan itu.", 422);
   } else return text("Sumber tidak dikenal.");
 
+  // QR: isi link halaman publik. Aset yang halaman publiknya dimatikan tetap berisi nomor saja.
+  if (fd.get("code") === "qr") {
+    const base = (process.env.NEXT_PUBLIC_APP_URL || new URL(req.url).origin).replace(/\/+$/, "");
+    const links = new Map<string, string>();
+    for (let i = 0; i < assets.length; i += 200) {
+      const { data, error } = await s.from("assets").select("asset_number,public_token").eq("org_id", org.id).eq("public_page", true).is("deleted_at", null).in("asset_number", assets.slice(i, i + 200).map((a) => a.number));
+      if (error) return text(error.message, 500);
+      (data ?? []).forEach((r: any) => links.set(r.asset_number, `${base}/a/${r.public_token}?n=${encodeURIComponent(r.asset_number)}`));
+    }
+    assets = assets.map((a) => ({ ...a, url: links.get(a.number) }));
+  }
+
   const items = assets.flatMap((a) => Array.from({ length: copies }, () => a));
   if (items.length > MAX_LABELS) return text(`Total ${items.length} label melebihi batas ${MAX_LABELS}. Kurangi salinan.`, 422);
   const preset = String(fd.get("preset") ?? "");
@@ -57,7 +70,7 @@ export async function POST(req: Request) {
 
   try {
     const pdf = await renderLabels(items, {
-      preset, start: int(fd.get("start"), 1, 1, 1000), org: org.name,
+      preset, code: fd.get("code") === "qr" ? "qr" : "bar", start: int(fd.get("start"), 1, 1, 1000), org: org.name,
       showName: fd.get("show_name") === "on", showOrg: fd.get("show_org") === "on", border: fd.get("border") === "on",
       dx: mm(fd.get("dx")), dy: mm(fd.get("dy")),
     });
