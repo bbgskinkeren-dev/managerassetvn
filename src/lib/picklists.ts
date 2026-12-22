@@ -3,8 +3,8 @@ export const LISTS = [
   { key: "asset_status", title: "Status aset", uses: [["assets", "status_id"], ["org_settings", "default_checkout_status_id"], ["org_settings", "default_checkin_status_id"]] },
   { key: "asset_condition", title: "Kondisi aset", uses: [["assets", "condition_id"]] },
   { key: "depreciation_method", title: "Metode depresiasi", uses: [["assets", "depreciation_method_id"]] },
-  { key: "job_title", title: "Jabatan personel", uses: [["personnel", "job_title_id"]] },
-  { key: "personnel_status", title: "Status personel", uses: [["personnel", "status_id"]] },
+  { key: "job_title", title: "Jabatan karyawan", uses: [["personnel", "job_title_id"]] },
+  { key: "personnel_status", title: "Status karyawan", uses: [["personnel", "status_id"]] },
   { key: "service_type", title: "Jenis servis", uses: [["service_entries", "service_type_id"]] },
 ] as const;
 export type ListKey = (typeof LISTS)[number]["key"];

@@ -27,7 +27,7 @@ export default async function ApiSettings({ searchParams }: { searchParams: Prom
     <PageHead title="API dan webhook" sub={org.name} /><Flash sp={sp} />
     <div className="grid lg:grid-cols-2 gap-5">
       <section className="card space-y-3"><h2 className="font-bold">Kunci API (baca saja)</h2>
-        <p className="text-xs text-brand-muted">Satu kunci membaca SEMUA data organisasi ini (aset, personel, vendor, harga). Berikan hanya ke sistem tepercaya, simpan di server mereka, cabut bila bocor. Dokumentasi: docs/API.md.</p>
+        <p className="text-xs text-brand-muted">Satu kunci membaca SEMUA data organisasi ini (aset, karyawan, vendor, harga). Berikan hanya ke sistem tepercaya, simpan di server mereka, cabut bila bocor. Dokumentasi: docs/API.md.</p>
         {(keys ?? []).length === 0 ? <Empty>Belum ada kunci.</Empty> : (
           <ul className="space-y-2">{keys!.map((k: any) => { const exp = k.expires_at && new Date(k.expires_at).getTime() <= now; const off = !!k.revoked_at || exp; return (
             <li key={k.id} className="bg-brand-shell rounded-2xl px-3 py-2 flex flex-wrap items-center justify-between gap-2">

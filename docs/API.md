@@ -1,7 +1,7 @@
 # API publik v1 dan webhook (Fase 3C)
 
 ## Kunci API
-Admin buat di **Pengaturan > API dan webhook**. Format `amk_...` (47 karakter). Tampil SEKALI. Server simpan hash saja. Satu kunci = baca SEMUA data satu organisasi (termasuk harga dan kontak personel). Cabut kapan saja; efek langsung. Maks 20 kunci aktif.
+Admin buat di **Pengaturan > API dan webhook**. Format `amk_...` (47 karakter). Tampil SEKALI. Server simpan hash saja. Satu kunci = baca SEMUA data satu organisasi (termasuk harga dan kontak karyawan). Cabut kapan saja; efek langsung. Maks 20 kunci aktif.
 
 ```
 curl -H "Authorization: Bearer amk_..." https://<domain>/api/v1/assets?limit=50
@@ -22,7 +22,7 @@ curl -H "Authorization: Bearer amk_..." https://<domain>/api/v1/assets?limit=50
 | `/api/v1/assets` | daftar aset | `q`, `type_id`, `location_id`, `status_id`, `checked_out=true/false`, `disposed=false(standar)/true/any`, `updated_since=ISO8601` |
 | `/api/v1/assets/{id atau nomor}` | satu aset | - |
 | `/api/v1/assets/{id atau nomor}/history` | riwayat (terbaru dulu) | `limit` maks 200 |
-| `/api/v1/personnel` | personel | `q`, `email` |
+| `/api/v1/personnel` | karyawan | `q`, `email` |
 | `/api/v1/vendors` | vendor | `q` |
 | `/api/v1/asset_types`, `/locations`, `/custom_fields` | data master | - |
 

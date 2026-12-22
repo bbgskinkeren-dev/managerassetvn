@@ -6,7 +6,7 @@ import { Home, Package, Users, Store, ArrowLeftRight, ClipboardCheck, FolderTree
 const TABS = [
   { href: "/", label: "Beranda", icon: Home },
   { href: "/assets", label: "Aset", icon: Package },
-  { href: "/personnel", label: "Personel", icon: Users },
+  { href: "/personnel", label: "Karyawan", icon: Users },
   { href: "/vendors", label: "Vendor", icon: Store },
   { href: "/circulation", label: "Serah Terima", icon: ArrowLeftRight },
   { href: "/audit", label: "Audit", icon: ClipboardCheck },

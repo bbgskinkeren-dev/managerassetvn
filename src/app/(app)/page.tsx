@@ -49,7 +49,7 @@ export default async function Home() {
           <Stat label="Sedang dipakai" value={out} />
           <Stat label="Terlambat kembali" value={overdue} tone={overdue ? "text-rose-600" : ""} />
           <Stat label={`Audit > ${AUDIT_DAYS} hari`} value={auditLate} tone={auditLate ? "text-amber-600" : ""} />
-          <Stat label="Personel / Vendor" value={`${people} / ${vendors}`} />
+          <Stat label="Karyawan / Vendor" value={`${people} / ${vendors}`} />
         </div>
         <div className="card-ice !p-4 text-[11px] font-semibold leading-relaxed">Aset dihitung tanpa yang sudah dihapus. Audit terlambat = belum pernah diaudit atau terakhir lebih dari {AUDIT_DAYS} hari lalu.</div>
       </section>

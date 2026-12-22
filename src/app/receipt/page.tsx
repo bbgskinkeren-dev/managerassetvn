@@ -15,7 +15,7 @@ async function byIds(s: any, table: string, cols: string, ids: (string | null)[]
   return rows;
 }
 
-/** Struk berdiri sendiri (A4 potret, tanpa menu). Satu struk per personel, tiap struk = satu halaman. */
+/** Struk berdiri sendiri (A4 potret, tanpa menu). Satu struk per karyawan, tiap struk = satu halaman. */
 export default async function Receipt({ searchParams }: { searchParams: Promise<{ k?: string; at?: string }> }) {
   const sp = await searchParams;
   const at = parseAt(sp.at);
@@ -47,7 +47,7 @@ export default async function Receipt({ searchParams }: { searchParams: Promise<
     <div className="bg-white text-slate-900 min-h-screen p-6 print:p-0">
       <style>{`@page { size: A4 portrait; margin: 14mm } @media print { body { background: #fff !important } .no-print { display: none !important } .page { break-after: page } .page:last-child { break-after: auto } }`}</style>
       <div className="no-print flex items-center justify-between mb-4 max-w-[800px] mx-auto">
-        <p className="text-xs text-slate-600">Di jendela cetak pilih printer atau <b>Simpan sebagai PDF</b>, kertas A4, skala 100%. {receipts.length > 1 && `${receipts.length} struk (satu per personel).`}</p>
+        <p className="text-xs text-slate-600">Di jendela cetak pilih printer atau <b>Simpan sebagai PDF</b>, kertas A4, skala 100%. {receipts.length > 1 && `${receipts.length} struk (satu per karyawan).`}</p>
         <PrintButton />
       </div>
       {receipts.map((r, ri) => (

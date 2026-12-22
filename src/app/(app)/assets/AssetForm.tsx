@@ -1,6 +1,7 @@
 import DateField from "@/components/DateField";
 import { Field, Select } from "@/components/ui";
 import CustomInputs, { type CIn } from "@/components/CustomInputs";
+import PhotoField from "@/components/PhotoField";
 import ScanButton from "@/components/ScanButton";
 
 type Opt = { id: string; label: string };
@@ -25,6 +26,7 @@ export default function AssetForm({ action, opts, a, submit, custom = [] }: { ac
           <Field label="Status"><Select name="status_id" options={opts.status} value={a?.status_id} /></Field>
           <Field label="Kondisi"><Select name="condition_id" options={opts.condition} value={a?.condition_id} /></Field>
         </div>
+        {!a && <PhotoField />}
         <Field label="Catatan"><textarea name="notes" rows={3} defaultValue={v("notes")} className="input" /></Field>
         <CustomInputs fields={custom} initialType={a?.asset_type_id ?? null} />
         <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="include_in_audit" defaultChecked={a ? a.include_in_audit : true} /> Sertakan di audit</label>

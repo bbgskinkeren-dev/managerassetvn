@@ -51,7 +51,7 @@ export function planBorrowers(loans: LoanItem[], people: Person[], today: string
     if (validEmail(person.email)) groups.push({ person, to: person.email.trim().toLowerCase(), items });
     else noEmail.push({ person: person.name, count: items.length });
   }
-  // Dua personel boleh punya email sama (data lama): satu email per penerima, gabungkan.
+  // Dua karyawan boleh punya email sama (data lama): satu email per penerima, gabungkan.
   const merged = new Map<string, BorrowerPlan["groups"][number]>();
   for (const x of groups) { const m = merged.get(x.to); if (m) m.items.push(...x.items); else merged.set(x.to, { ...x, items: [...x.items] }); }
   const out = [...merged.values()]; out.forEach((x) => x.items.sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.assetNumber.localeCompare(b.assetNumber)));

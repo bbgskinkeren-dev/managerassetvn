@@ -11,7 +11,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const sp = await searchParams;
   const { supabase: s, org } = await getCtx();
   const q = likeSafe(assetFromScan(sp.q ?? ""));
-  if (!q) return (<><PageHead title="Pencarian" sub="Cari aset, personel, dan vendor sekaligus." /><Empty>Ketik kata kunci di kolom cari di atas.</Empty></>);
+  if (!q) return (<><PageHead title="Pencarian" sub="Cari aset, karyawan, dan vendor sekaligus." /><Empty>Ketik kata kunci di kolom cari di atas.</Empty></>);
 
   const [a, p, v] = await Promise.all([
     s.from("assets").select("id,asset_number,name,brand,model,serial_number", { count: "exact" }).eq("org_id", org.id).is("deleted_at", null)
@@ -45,7 +45,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
         <Group title="Aset" count={a.count} more={`/assets?q=${enc}`}>
           {(a.data ?? []).map((x: any) => <li key={x.id} className="py-2"><Link href={`/assets/${x.id}`} className="font-bold hover:underline">{x.name}</Link><div className="text-[11px] text-brand-muted"><span className="font-mono">{x.asset_number}</span> {[x.brand, x.model, x.serial_number].filter(Boolean).join(" · ")}</div></li>)}
         </Group>
-        <Group title="Personel" count={p.count} more={`/personnel?q=${enc}`}>
+        <Group title="Karyawan" count={p.count} more={`/personnel?q=${enc}`}>
           {(p.data ?? []).map((x: any) => <li key={x.id} className="py-2"><Link href={`/personnel/${x.id}`} className="font-bold hover:underline">{x.first_name} {x.last_name}</Link><div className="text-[11px] text-brand-muted"><span className="font-mono">{x.personnel_number}</span> {x.email}</div></li>)}
         </Group>
         <Group title="Vendor" count={v.count} more={`/vendors?q=${enc}`}>

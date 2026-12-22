@@ -63,14 +63,14 @@ Setup:
 4. `SUPABASE_SERVICE_ROLE_KEY` MELEWATI RLS. Jangan pernah diberi awalan `NEXT_PUBLIC_`, jangan di-commit.
 
 Aturan kirim:
-- Pemakai: tiap pemakai satu email berisi semua aset terlambatnya (jatuh tempo < hari ini, zona waktu org). Diulang tiap N hari (default 7). Personel tanpa email valid dilewati.
+- Pemakai: tiap pemakai satu email berisi semua aset terlambatnya (jatuh tempo < hari ini, zona waktu org). Diulang tiap N hari (default 7). Karyawan tanpa email valid dilewati.
 - Staf (admin + pengelola aset): ringkasan harian (pemakaian terlambat, servis terlambat + X hari ke depan, garansi berakhir dalam Y hari). Tidak dikirim bila kosong. Maks 1 per penerima per hari.
 - Maks 300 email atau 45 detik per jalan; sisanya jalan berikutnya. Kirim gagal = tidak dicatat, dicoba lagi besok.
 
 Uji manual:
 - [ ] `/settings/reminders` (admin): status server tiga-tiganya "siap".
 - [ ] Klik "Kirim email uji ke saya": email masuk (subjek diawali [UJI]). Cek tampilan di Gmail HP.
-- [ ] Buat pemakaian terlambat untuk personel ber-email (due_date kemarin), aktifkan pengingat, panggil cron manual: `curl -H "Authorization: Bearer $CRON_SECRET" https://<domain>/api/cron/reminders` -> JSON `ok:true`, email pemakai + staf masuk. Tanpa header = 401.
+- [ ] Buat pemakaian terlambat untuk karyawan ber-email (due_date kemarin), aktifkan pengingat, panggil cron manual: `curl -H "Authorization: Bearer $CRON_SECRET" https://<domain>/api/cron/reminders` -> JSON `ok:true`, email pemakai + staf masuk. Tanpa header = 401.
 - [ ] Panggil lagi segera: `sent:0`, tidak ada email ganda. Tabel "Terkirim terakhir" terisi.
 - [ ] Matikan "Aktifkan": panggilan berikutnya tidak mengirim apa pun untuk org itu.
 - [ ] Org lain (user lain): data dan email tidak bocor lintas org.
@@ -87,10 +87,10 @@ Uji manual:
 
 ## 10. Uji manual Fase 2H (struk check-out / check-in)
 - [ ] Jalankan `0005_receipts.sql` setelah 0004 (tambah `asset_history.due_on`, ganti fungsi `checkout_assets`).
-- [ ] Beri satu aset sebuah perjanjian pemakaian (teks tidak kosong). `/circulation` > Check-out 2 aset (satu ber-perjanjian, satu tidak) ke satu personel dengan jatuh tempo. Muncul tombol "Cetak struk".
+- [ ] Beri satu aset sebuah perjanjian pemakaian (teks tidak kosong). `/circulation` > Check-out 2 aset (satu ber-perjanjian, satu tidak) ke satu karyawan dengan jatuh tempo. Muncul tombol "Cetak struk".
 - [ ] Struk terbuka di tab baru: header organisasi, pemakai + nomor, tanggal, petugas, tabel aset (nomor, nama, no. seri, jatuh tempo, lokasi), teks perjanjian DI ATAS kolom tanda tangan, dua kolom tanda tangan. Cetak A4 portrait: muat satu halaman, tombol tidak ikut tercetak.
 - [ ] Dua aset dengan perjanjian SAMA: teks tampil sekali. Dua perjanjian beda: tampil dua, masing-masing bernama.
-- [ ] Check-in massal aset dari dua personel berbeda: tombol struk membuka dua struk (satu per personel, tiap struk satu halaman). Struk check-in tanpa jatuh tempo dan tanpa teks perjanjian.
+- [ ] Check-in massal aset dari dua karyawan berbeda: tombol struk membuka dua struk (satu per karyawan, tiap struk satu halaman). Struk check-in tanpa jatuh tempo dan tanpa teks perjanjian.
 - [ ] Detail aset > Riwayat: entri Check-out/Check-in punya tautan "Struk" (cetak ulang). Jatuh tempo pada struk lama tetap sama walau aset sudah dikembalikan.
 - [ ] Struk check-out yang dibuat SEBELUM migrasi 0005: kolom jatuh tempo tampil "-" (wajar).
 - [ ] URL struk dengan `at` ngawur atau `k` salah: 404. User org lain membuka URL struk org A: 404 (RLS).
@@ -165,7 +165,7 @@ Env: `SUPABASE_SERVICE_ROLE_KEY` dan `CRON_SECRET` (sudah ada dari 2C). Tanpa en
 - [ ] Cabut kunci: panggilan berikutnya 401 segera. Kunci berumur 30 hari tampil tanggal berakhir. "Terakhir dipakai" terisi.
 - [ ] Endpoint webhook: pakai https://webhook.site (URL unik). URL `http://`, `https://localhost`, `https://10.0.0.1` ditolak dengan pesan. Tambah endpoint, salin secret.
 - [ ] "Kirim uji": webhook.site menerima `webhook.test` bertanda tangan; verifikasi HMAC dengan contoh di API.md cocok. Status di antrean = terkirim.
-- [ ] Buat aset, check-out, check-in, pindah lokasi, ubah status, selesaikan servis, lepas aset, hapus aset: tiap kejadian masuk antrean (menunggu). "Jalankan antrean sekarang": semua terkirim, isi JSON benar (nama personel, lokasi, dst).
+- [ ] Buat aset, check-out, check-in, pindah lokasi, ubah status, selesaikan servis, lepas aset, hapus aset: tiap kejadian masuk antrean (menunggu). "Jalankan antrean sekarang": semua terkirim, isi JSON benar (nama karyawan, lokasi, dst).
 - [ ] Endpoint dimatikan: kejadian baru tidak masuk antrean. Endpoint dengan URL tak ada (mis. https://tidak-ada.example.invalid): gagal, status "menunggu" dengan jadwal ulang; setelah habis percobaan "gagal" + tombol "Kirim ulang".
 - [ ] Panggil `curl -H "Authorization: Bearer $CRON_SECRET" https://<domain>/api/cron/webhooks` -> JSON `ok:true`. Tanpa header 401.
 - [ ] Operator/viewer/manager tidak melihat tombol "API dan webhook" dan tidak bisa membuka `/settings/api`.
@@ -179,8 +179,8 @@ Env: `SUPABASE_SERVICE_ROLE_KEY` dan `CRON_SECRET` (sudah ada dari 2C). Tanpa en
 - [ ] `/master`: tiga daftar tampil bertingkat (anak menjorok, urut nama). Tambah "Laptop" (akar), tambah "Gaming" dengan induk Laptop: tampil di bawah Laptop.
 - [ ] Klik baris > Ubah: ganti nama, ganti induk (daftar induk tidak memuat dirinya dan turunannya). Pindahkan "Laptop" ke bawah tipe lain: seluruh cabang ikut pindah.
 - [ ] Coba jadikan induk = turunan sendiri lewat URL/form palsu: ditolak ("Induk tidak boleh diri sendiri, turunannya...").
-- [ ] Hapus tipe yang punya anak: ditolak "Masih punya N anak". Hapus tipe/lokasi/grup yang dipakai aset/personel: ditolak "Masih dipakai N ...". Yang kosong terhapus.
-- [ ] Dropdown tipe/lokasi di form aset, filter aset, label, laporan, check-out, grup di form personel: urut pohon, anak menjorok dengan tanda "-".
+- [ ] Hapus tipe yang punya anak: ditolak "Masih punya N anak". Hapus tipe/lokasi/grup yang dipakai aset/karyawan: ditolak "Masih dipakai N ...". Yang kosong terhapus.
+- [ ] Dropdown tipe/lokasi di form aset, filter aset, label, laporan, check-out, grup di form karyawan: urut pohon, anak menjorok dengan tanda "-".
 - [ ] Lokasi: ubah barcode lewat Ubah, tampil di baris. Barcode dobel ditolak.
 - [ ] Viewer/operator: daftar tampil, tanpa tombol Ubah/Tambah.
 
@@ -196,7 +196,7 @@ Env: `SUPABASE_SERVICE_ROLE_KEY` dan `CRON_SECRET` (sudah ada dari 2C). Tanpa en
 - [ ] "Hapus log lama": isi 10 ditolak; isi 90 menghapus yang lebih tua dari 90 hari; baris "Log dihapus permanen" tercatat.
 - [ ] Aksi dari cron/API (mis. pengingat) tampil dengan pengguna "Sistem".
 - [ ] Tema: klik ikon profil > bintang (terang) / bulan (gelap). Pilihan bertahan setelah muat ulang dan pindah halaman; bertahan per browser (cookie), bukan per akun.
-- [ ] Mode Gelap, cek satu per satu: beranda, daftar aset, form aset, detail aset, personel, vendor, check-out/in, audit, depresiasi, servis, laporan (layar), label, master, pengaturan, log, modal scan kamera, menu profil. Cari teks yang tak terbaca (gelap di atas gelap) atau kotak putih yang tertinggal; catat halamannya.
+- [ ] Mode Gelap, cek satu per satu: beranda, daftar aset, form aset, detail aset, karyawan, vendor, check-out/in, audit, depresiasi, servis, laporan (layar), label, master, pengaturan, log, modal scan kamera, menu profil. Cari teks yang tak terbaca (gelap di atas gelap) atau kotak putih yang tertinggal; catat halamannya.
 - [ ] Mode Gelap: `/print/...` (cetak laporan), `/receipt`, `/login` tetap terang (sengaja). Logo perusahaan di `/settings` tetap di atas latar putih.
 - [ ] HP (lebar 360-420 px): menu profil tidak terpotong, tiga tombol tema muat.
 

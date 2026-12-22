@@ -4,8 +4,26 @@ import { getCtx } from "@/lib/ctx";
 import { fail, done } from "@/lib/go";
 import { str, raw } from "@/lib/format";
 import { cleanMoney, cleanYears } from "@/lib/money";
+import { checkFile, storagePath, AttachError } from "@/lib/attach";
 import { loadCustom } from "@/lib/customLoad";
 import { applicable, mergeCustom, readValues, FieldError } from "@/lib/customFields";
+
+/** Simpan foto dari form aset baru. Aset sudah tersimpan, jadi gagal = pesan saja (null = berhasil). */
+async function savePhoto(s: any, orgId: string, userId: string, assetId: string, f: File): Promise<string | null> {
+  let chk;
+  try { chk = checkFile(f.name, f.size, new Uint8Array(await f.slice(0, 16).arrayBuffer())); }
+  catch (e) { if (e instanceof AttachError) return e.message; throw e; }
+  if (!chk.picture) return "File foto harus gambar.";
+  const path = storagePath(orgId, "asset", assetId, crypto.randomUUID(), chk.name);
+  const up = await s.storage.from("org-files").upload(path, f, { contentType: chk.mime, upsert: false });
+  if (up.error) return up.error.message;
+  const { error } = await s.from("attachments").insert({
+    org_id: orgId, record_type: "asset", record_id: assetId, file_name: chk.name, storage_path: path,
+    mime_type: chk.mime, size_bytes: f.size, is_picture: true, uploaded_by: userId,
+  });
+  if (error) { await s.storage.from("org-files").remove([path]); return error.message; }
+  return null;
+}
 
 /** Nilai kustom siap simpan: baca field yang berlaku untuk tipe terpilih, gabung dengan nilai lama. Salah input = redirect dengan pesan. */
 async function customFor(s: any, orgId: string, fd: FormData, existing: unknown, back: string) {
@@ -42,12 +60,17 @@ function payload(fd: FormData, back: string) {
 }
 
 export async function createAsset(fd: FormData) {
-  const { supabase, org, can } = await getCtx();
+  const { supabase, user, org, can } = await getCtx();
   if (!can.write) fail("/assets", "Peran Anda tidak boleh menambah aset.");
   const custom = await customFor(supabase, org.id, fd, null, "/assets/new");
   const { data, error } = await supabase.from("assets").insert({ ...payload(fd, "/assets/new"), custom, org_id: org.id, asset_number: str(fd, "asset_number") ?? "" }).select("id").single();
   if (error) fail("/assets/new", error.code === "23505" ? "Nomor aset sudah dipakai." : error.message);
   revalidatePath("/assets");
+  const photo = fd.get("photo");
+  if (photo instanceof File && photo.size > 0) {
+    const err = await savePhoto(supabase, org.id, user.id, data!.id, photo);
+    if (err) fail(`/assets/${data!.id}`, `Aset dibuat, tapi foto gagal disimpan: ${err}`);
+  }
   done(`/assets/${data!.id}`, "Aset dibuat.");
 }
 

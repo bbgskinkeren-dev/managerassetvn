@@ -27,9 +27,9 @@ export const SPECS: Record<Kind, { title: string; table: string; numberField: st
     ],
   },
   personnel: {
-    title: "Personel", table: "personnel", numberField: "personnel_number", max: 2000,
+    title: "Karyawan", table: "personnel", numberField: "personnel_number", max: 2000,
     cols: [
-      t("Nomor Personel", "personnel_number", "(kosong = otomatis)"), t("Nama Depan", "first_name", "Budi", true), t("Nama Belakang", "last_name", "Santoso"),
+      t("Nomor Karyawan", "personnel_number", "(kosong = otomatis)"), t("Nama Depan", "first_name", "Budi", true), t("Nama Belakang", "last_name", "Santoso"),
       { label: "Email", field: "email", kind: "email", example: "budi@contoh.id" }, t("Telepon Kantor", "work_phone"), t("Telepon Rumah", "home_phone"), t("Ponsel", "mobile_phone", "0812xxxx"),
       r("Jabatan", "job_title_id", "job"), r("Grup", "group_id", "pgroups"), r("Status", "status_id", "pstatus", "Aktif"), t("Catatan", "notes"),
     ],
@@ -73,7 +73,7 @@ export function buildRows(kind: Kind, parsed: string[][], refs: Refs, mapping?: 
   const spec = SPECS[kind];
   const out: Built = { rows: [], errors: [], ignored: [], total: 0 };
   if (parsed.length === 0) return { ...out, fatal: "File kosong." };
-  const head = parsed[0].map((h) => (mapping ? hkey : norm)(unguard(h)));
+  const head = parsed[0].map((h) => (mapping ? hkey : norm)(unguard(h))).map((h) => (!mapping && h === "nomorpersonel" ? "nomorkaryawan" : h));
   const idx = new Map<string, number>(); // field -> kolom
   const known = new Set<string>();
   if (mapping) {

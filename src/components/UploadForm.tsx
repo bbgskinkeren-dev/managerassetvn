@@ -1,22 +1,9 @@
 "use client";
 import { useRef, useState } from "react";
+import { shrink } from "@/lib/shrink";
 import { uploadAttachment } from "@/app/(app)/attachments/actions";
 
 const MAX = 4 * 1024 * 1024;
-
-/** Foto besar dari HP diperkecil di browser (maks 1600 px, JPEG) supaya muat batas 4 MB. */
-async function shrink(f: File): Promise<File> {
-  if (!/^image\/(jpeg|png|webp)$/.test(f.type) || (f.size <= 1.5 * 1024 * 1024)) return f;
-  try {
-    const bmp = await createImageBitmap(f);
-    const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
-    const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
-    c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
-    const blob: Blob | null = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.85));
-    if (!blob || blob.size >= f.size) return f;
-    return new File([blob], f.name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" });
-  } catch { return f; }
-}
 
 export default function UploadForm({ recordType, recordId, back }: { recordType: string; recordId: string; back: string }) {
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState<string | null>(null);

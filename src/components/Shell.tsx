@@ -28,7 +28,7 @@ export default function Shell({ org, orgs, email, theme, children }: { org: OrgR
           <div className="flex items-center gap-2 ml-auto">
             <form action="/search" role="search" className="relative">
               <Search className="w-4 h-4 absolute left-3.5 top-3.5 text-slate-400 pointer-events-none" />
-              <input name="q" type="search" aria-label="Cari aset, personel, vendor" placeholder="Cari / scan..." className="h-[42px] w-32 sm:w-44 rounded-full bg-white border border-slate-200/70 pl-9 pr-3 text-xs font-semibold" />
+              <input name="q" type="search" aria-label="Cari aset, karyawan, vendor" placeholder="Cari / scan..." className="h-[42px] w-32 sm:w-44 rounded-full bg-white border border-slate-200/70 pl-9 pr-3 text-xs font-semibold" />
             </form>
             <ScanButton mode="search" iconOnly label="Scan barcode" />
             {orgs.length > 1 && (

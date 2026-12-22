@@ -33,9 +33,9 @@ export type Receipt = {
   agreements: { name: string; body: string }[];
 };
 
-const nameOf = (p: PersonRow | undefined) => (p ? `${p.first_name} ${p.last_name ?? ""}`.trim() : "(personel dihapus)");
+const nameOf = (p: PersonRow | undefined) => (p ? `${p.first_name} ${p.last_name ?? ""}`.trim() : "(karyawan dihapus)");
 
-/** Satu struk per personel. Check-out biasanya satu orang; check-in massal bisa banyak orang. */
+/** Satu struk per karyawan. Check-out biasanya satu orang; check-in massal bisa banyak orang. */
 export function buildReceipts(kind: Kind, hist: HistRow[], assets: Map<string, AssetRow>, people: Map<string, PersonRow>, locs: Map<string, string>, agreements: Map<string, AgreementRow>): Receipt[] {
   const by = new Map<string, HistRow[]>();
   for (const h of hist) { const k = h.personnel_id ?? ""; (by.get(k) ?? by.set(k, []).get(k)!).push(h); }

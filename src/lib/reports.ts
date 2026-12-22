@@ -8,6 +8,8 @@ export const KINDS = [
   { id: "assets", title: "Daftar aset", desc: "Semua aset, bisa disaring per tipe dan lokasi." },
   { id: "loaned", title: "Aset sedang dipakai", desc: "Siapa memegang apa, sampai kapan." },
   { id: "overdue", title: "Pemakaian terlambat", desc: "Aset lewat jatuh tempo, urut yang paling lama." },
+  { id: "handover", title: "Serah terima aset", desc: "Aset yang diserahkan ke karyawan dalam rentang tanggal." },
+  { id: "return", title: "Pengembalian aset", desc: "Aset yang dikembalikan karyawan dalam rentang tanggal." },
   { id: "warranty", title: "Garansi", desc: "Garansi yang akan atau sudah habis." },
   { id: "audit", title: "Checklist audit", desc: "Lembar hitung fisik per lokasi, siap cetak dan dicentang." },
   { id: "history", title: "Riwayat aset", desc: "Serah terima, pengembalian, audit, pindah lokasi dalam rentang tanggal." },
@@ -128,6 +130,23 @@ export function buildHistory(rows: Row[], assets: Map<string, Row>, c: Ctx, from
     }),
     totals: [`${s.length} entri`, "", "", "", "", ""],
     empty: "Tidak ada riwayat pada rentang ini.",
+  };
+}
+
+/** Serah terima (check_out) atau pengembalian (check_in). */
+export function buildMoves(rows: Row[], assets: Map<string, Row>, c: Ctx, from: string, to: string, out: boolean): Report {
+  const s = [...rows].sort((a, b) => cmp(b.created_at, a.created_at));
+  return {
+    title: out ? "Serah terima aset" : "Pengembalian aset", subtitle: sub(`${tgl(from)} s.d. ${tgl(to)}`, c.filter),
+    cols: [{ label: "Waktu", kind: "datetime" }, { label: "Nomor" }, { label: "Nama aset" }, { label: "Karyawan" },
+      ...(out ? [{ label: "Jatuh tempo", kind: "date" } as Col] : []), { label: "Komentar" }, { label: "Oleh" }],
+    rows: s.map((h) => {
+      const a = assets.get(h.asset_id);
+      return [h.created_at, a?.asset_number ?? "", a?.name ?? "(aset dihapus)", c.n.person(h.personnel_id),
+        ...(out ? [h.due_on] : []), h.comments, h.actor_name ?? ""];
+    }),
+    totals: [`${s.length} aset`, ...Array(out ? 6 : 5).fill("")],
+    empty: out ? "Tidak ada serah terima pada rentang ini." : "Tidak ada pengembalian pada rentang ini.",
   };
 }
 

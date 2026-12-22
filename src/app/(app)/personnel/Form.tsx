@@ -5,7 +5,7 @@ export default function PersonnelForm({ action, p, jobs, groups, status }: { act
   return (
     <form action={action} className="card space-y-3">
       <div className="grid sm:grid-cols-2 gap-3">
-        <Field label="Nomor personel" hint="Kosong = otomatis"><input name="personnel_number" defaultValue={v("personnel_number")} className="input" /></Field>
+        <Field label="Nomor karyawan" hint="Kosong = otomatis"><input name="personnel_number" defaultValue={v("personnel_number")} className="input" /></Field>
         <Field label="Email"><input name="email" type="email" defaultValue={v("email")} className="input" /></Field>
         <Field label="Nama depan"><input name="first_name" required defaultValue={v("first_name")} className="input" /></Field>
         <Field label="Nama belakang"><input name="last_name" defaultValue={v("last_name")} className="input" /></Field>

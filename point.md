@@ -981,3 +981,32 @@ Permintaan: keterangan diperkecil dan ikut di dalam bingkai.
 - Bingkai mati: tata letak lama (QR di atas, keterangan di bawah tanpa bingkai), huruf tetap diperkecil. Tanpa keterangan: bingkai hanya QR (persegi).
 - Label kecil (65/lembar): baris keterangan dibuang dari bawah bila QR jadi terlalu kecil (aturan lama).
 - Uji: `tsc` bersih, `npm test` lulus; QR terbaca OpenCV di preset 24 (penuh), 65 (nomor+nama) dan 24 tanpa keterangan, 300 dpi. BELUM: cetak fisik, scan HP.
+
+# Update 43: istilah "Personel" jadi "Karyawan" - 2026-12-22 (selesai kode)
+Permintaan: semua teks "personel" diganti "karyawan".
+- Diganti: semua teks tampilan di `src/` (menu, judul, tombol, pesan, label impor/ekspor, log sistem, nama file ekspor `karyawan`), README, design.md, docs/DEPLOY.md, docs/API.md.
+- `rpcMsg.ts`: pesan error lama dari DB ("personel ...") tampil sebagai "karyawan"; dipakai juga saat hapus karyawan.
+- Impor CSV: judul lama "Nomor Personel" tetap dikenali.
+- TIDAK diubah: URL `/personnel`, tabel/kolom DB, API `/api/v1/personnel`, migrasi SQL, PRD, riwayat point.md.
+- Catatan: nama daftar pilihan "Status Personel" tersimpan di DB (seed 0001) bisa masih lama bila tampil dari DB.
+
+# Update 44: Master jadi menu kartu (seperti Laporan) - 2026-12-22 (selesai kode)
+- `/master`: 6 kartu (Tipe aset, Lokasi, Grup karyawan, Field kustom, Perjanjian dan kontrak, Daftar pilihan).
+- Baru `src/app/(app)/master/[kind]/page.tsx` (`types`, `locations`, `groups`): form tambah di kiri, daftar di kanan; aksi tambah/ubah/hapus sama, redirect ke halaman masing-masing.
+- Halaman fields/agreements/picklists tidak diubah. Tanpa migrasi.
+
+# Update 45: laporan "Serah terima aset" dan "Pengembalian aset" - 2026-12-22 (selesai kode)
+- 2 kartu baru di `/reports` (`handover`, `return`): filter tipe, lokasi, tanggal; cetak/PDF + CSV.
+- Kolom: Waktu, Nomor, Nama aset, Karyawan, Jatuh tempo (serah terima saja), Komentar, Oleh. Sumber `asset_history` (`check_out`/`check_in`).
+- `reports.ts` (`buildMoves`), `reportData.ts`, halaman laporan. Tanpa migrasi.
+
+# Update 46: foto barang di form aset baru - 2026-12-22 (selesai kode)
+- Form `/assets/new`: bagian "Foto barang" (tombol Kamera + Upload gambar, pratinjau, hapus). Opsional, 1 foto.
+- Disimpan sebagai lampiran aset (`attachments`, bucket `org-files`), tampil di detail aset "Foto & lampiran". Foto tambahan lewat detail aset.
+- Baru: `src/components/PhotoField.tsx`, `src/lib/shrink.ts` (dipakai juga UploadForm). `assets/actions.ts` `savePhoto`. Tanpa migrasi.
+- Belum diuji di browser/HP (kamera butuh HTTPS dan izin).
+
+# Update 47: daftar aset tampilan Card / List - 2026-12-22 (selesai kode)
+- `/assets`: tombol Card | List (pilihan disimpan cookie `asset_view`, default List).
+- Card: foto terbaru aset (ikon bila tak ada), status, nomor, tipe, nama, merek/model/lokasi, pemegang, harga beli, ikon aksi. Urutkan Nomor/Nama.
+- `assets/page.tsx`, baru `assets/view.ts`. Tanpa migrasi.

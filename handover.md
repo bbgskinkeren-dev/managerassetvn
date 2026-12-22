@@ -13,6 +13,16 @@ Rebuild web (Next.js 15 + TypeScript + Supabase + Vercel, UI Bahasa Indonesia) d
 0001 init, 0002 service, 0003 reminders, 0004 agreements, 0005 receipts, 0006 custom_fields, 0007 grid_views, 0008 disposal, 0009 import_templates, 0010 api_webhooks, 0011 tree_logo, **0012 system_log (baru 2026-12-21)**.
 
 ## Riwayat perubahan sesi (terbaru di atas)
+### 2026-12-22: view Card/List di daftar aset (point.md Update 47)
+- `assets/view.ts`, `assets/page.tsx`. Tanpa migrasi.
+### 2026-12-22: foto barang di form aset baru (point.md Update 46)
+- `PhotoField`, `savePhoto`. Tanpa migrasi.
+### 2026-12-22: laporan serah terima + pengembalian (point.md Update 45)
+- `buildMoves` di `lib/reports.ts`. Tanpa migrasi.
+### 2026-12-22: Master jadi menu kartu (point.md Update 44)
+- `/master` = menu; baru `master/[kind]/page.tsx`. Tanpa migrasi.
+### 2026-12-22: "Personel" jadi "Karyawan" (point.md Update 43)
+- Hanya teks tampilan + dokumen; URL/DB/API tetap. Tidak ada migrasi baru.
 ### 2026-12-21 (sesi 2): log sistem + tema tampilan (point.md Update 27)
 - Baru: `supabase/migrations/0012_system_log.sql`, `src/lib/systemLog.ts`, `src/lib/theme.ts`, `src/components/ThemeSync.tsx`, `src/app/(app)/settings/log/page.tsx`, `tests/systemLog.test.ts`, `tests/theme.test.ts`, smoke 9o di `supabase/tests/10_smoke.sql`.
 - Diubah: `src/app/actions.ts` (`setTheme`), `src/app/(app)/layout.tsx`, `src/components/Shell.tsx`, `src/components/ProfileMenu.tsx`, `src/app/globals.css` (blok `.theme-dark`), `src/app/(app)/settings/page.tsx` (tombol Log sistem, kelas `logo-paper`), `package.json` (script test), `docs/DEPLOY.md` (bagian 18), `docs/PRD-AssetManager-Web.md` (status 4.16, draft 2.2), `point.md`.

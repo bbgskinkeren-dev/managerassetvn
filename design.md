@@ -56,11 +56,11 @@ Komponen React: `Flash` (pesan ok/err), `PageHead`, `Field`, `Select`, `Pill`, `
 ## 5. Shell dan navigasi
 - Header: logo bulat navy (ikon petir lime) -> nama organisasi (xl+) -> **menu pil** -> ganti organisasi -> pil pengguna navy -> tombol keluar.
 - Menu pil: item aktif = pil navy + ikon lime + label; item lain = lingkaran putih 42px berikon (label di `title`). Di layar sempit menu scroll horizontal.
-- Item menu: Beranda, Aset, Personel, Vendor, Check-out/in, Audit, Depresiasi, Master, Pengaturan (disembunyikan untuk Pembaca).
+- Item menu: Beranda, Aset, Karyawan, Vendor, Check-out/in, Audit, Depresiasi, Master, Pengaturan (disembunyikan untuk Pembaca).
 
 ## 6. Pola halaman
 - **Beranda (bento 4/4/4):** kartu hero gradien navy->teal dengan cincin lime + jumlah aset + tombol "Tambah Aset"; kartu ringkasan (4 stat); daftar "Terlambat dikembalikan"; tabel aktivitas terbaru lebar penuh.
-- **Daftar (Aset/Personel/Vendor):** kartu filter di atas (cari + filter), kartu tabel, pager di bawah (25 per halaman).
+- **Daftar (Aset/Karyawan/Vendor):** kartu filter di atas (cari + filter), kartu tabel, pager di bawah (25 per halaman).
 - **Detail aset:** 3 kartu: Data (4) / Keuangan (3) / Riwayat (5). Aksi di header: Check-in/out (lime), Ubah, Hapus.
 - **Form:** 2 kartu (Data 7 kolom, Keuangan 5 kolom), tombol simpan navy di bawah.
 - **Sirkulasi/Audit:** kolom scan = textarea monospasi, fokus otomatis, satu nomor per baris (cocok keyboard-wedge).

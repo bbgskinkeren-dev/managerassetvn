@@ -1,7 +1,7 @@
 // Log sistem (PRD 4.16): label jenis, kelompok filter, dan ringkasan "mesin" (User-Agent). Murni, bisa diuji.
 
 const SUBJECT: Record<string, string> = {
-  asset: "Aset", personnel: "Personel", vendor: "Vendor", type: "Tipe aset", location: "Lokasi", group: "Grup personel",
+  asset: "Aset", personnel: "Karyawan", vendor: "Vendor", type: "Tipe aset", location: "Lokasi", group: "Grup karyawan",
   loan_agreement: "Perjanjian pemakaian", service_agreement: "Kontrak servis", member: "Anggota", invite: "Undangan",
   settings: "Pengaturan", log: "Log",
 };
@@ -20,7 +20,7 @@ export function logLabel(type: string) {
 
 export const LOG_GROUPS = [
   { id: "asset", label: "Aset", prefixes: ["asset"] },
-  { id: "personnel", label: "Personel", prefixes: ["personnel"] },
+  { id: "personnel", label: "Karyawan", prefixes: ["personnel"] },
   { id: "vendor", label: "Vendor", prefixes: ["vendor"] },
   { id: "master", label: "Master data", prefixes: ["type", "location", "group", "loan_agreement", "service_agreement"] },
   { id: "member", label: "Anggota dan undangan", prefixes: ["member", "invite"] },

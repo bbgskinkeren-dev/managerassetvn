@@ -1,6 +1,6 @@
 import { fetchAll } from "./refs";
 import { hariIni, tambahHari } from "./format";
-import { buildAssets, buildLoans, buildWarranty, buildAuditChecklist, buildHistory, buildFinance, buildService, buildDisposals, subtree, MAX_ROWS, KINDS, type Kind, type Params, type Report, type Names } from "./reports";
+import { buildAssets, buildLoans, buildWarranty, buildAuditChecklist, buildHistory, buildMoves, buildFinance, buildService, buildDisposals, subtree, MAX_ROWS, KINDS, type Kind, type Params, type Report, type Names } from "./reports";
 
 const name = (m: Map<string, any>, f = "name") => (id: string | null) => (id ? (m.get(id)?.[f] ?? null) : null);
 
@@ -65,16 +65,17 @@ export async function loadReport(s: any, org: { id: string; name: string }, kind
     case "warranty": return buildWarranty(await assets((q) => q.not("warranty_ends_on", "is", null).lte("warranty_ends_on", tambahHari(today, p.days))), c, p.days, p.expired);
     case "audit": return buildAuditChecklist(await assets((q) => q.eq("include_in_audit", true)), c, p.late);
     case "finance": return buildFinance(await assets(), c, setRes.data?.fiscal_year_end_month ?? 12);
-    case "history": {
+    case "history": case "handover": case "return": {
       // batas waktu WIB (+07:00): dari awal hari `from` sampai akhir hari `to`
       const hist = await fetchAll((a, b) => {
         let q = s.from("asset_history").select("*").eq("org_id", org.id).gte("created_at", `${p.from}T00:00:00+07:00`).lt("created_at", `${tambahHari(p.to, 1)}T00:00:00+07:00`);
-        if (p.entry) q = q.eq("entry_type", p.entry);
+        const entry = kind === "handover" ? "check_out" : kind === "return" ? "check_in" : p.entry;
+        if (entry) q = q.eq("entry_type", entry);
         return q.order("created_at", { ascending: false }).range(a, b);
       }, MAX_ROWS);
       const amap = await assetsByIds([...new Set(hist.map((h: any) => h.asset_id))] as string[]);
       const keep = hist.filter((h: any) => { const a = amap.get(h.asset_id); return !a || inScope(a); });
-      return buildHistory(keep, amap, c, p.from, p.to);
+      return kind === "history" ? buildHistory(keep, amap, c, p.from, p.to) : buildMoves(keep, amap, c, p.from, p.to, kind === "handover");
     }
   }
 }

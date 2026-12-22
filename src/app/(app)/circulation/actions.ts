@@ -28,7 +28,7 @@ export async function doCheckout(fd: FormData) {
   const { supabase, org, can } = await getCtx(); const back = "/circulation?tab=out";
   if (!can.circulate) fail(back, "Peran Anda tidak boleh melakukan serah terima.");
   const ids = await resolve(supabase, org.id, str(fd, "nomor"), back);
-  const who = str(fd, "personnel_id"); if (!who) fail(back, "Pilih personel.");
+  const who = str(fd, "personnel_id"); if (!who) fail(back, "Pilih karyawan.");
   const { data, error } = await supabase.rpc("checkout_assets", { p_org: org.id, p_asset_ids: ids, p_personnel_id: who, p_due_date: str(fd, "due_date"), p_status_id: str(fd, "status_id"), p_location_id: str(fd, "location_id"), p_comment: str(fd, "comment") });
   if (error) fail(back, rpcMsg(error.message));
   // peringatan (tidak menghalangi): servis sudah lewat jatuh tempo

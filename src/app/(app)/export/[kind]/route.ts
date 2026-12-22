@@ -6,7 +6,7 @@ import { hariIni, likeSafe } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 const CAP = 50000;
-const FILE: Record<string, string> = { assets: "aset", personnel: "personel", vendors: "vendor" };
+const FILE: Record<string, string> = { assets: "aset", personnel: "karyawan", vendors: "vendor" };
 
 export async function GET(req: Request, { params }: { params: Promise<{ kind: string }> }) {
   const { kind } = await params;

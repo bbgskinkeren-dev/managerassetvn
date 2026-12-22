@@ -1,4 +1,4 @@
-// Pohon (tipe aset, lokasi, grup personel): murni, tahan siklus dan induk hilang. Aman di klien dan server.
+// Pohon (tipe aset, lokasi, grup karyawan): murni, tahan siklus dan induk hilang. Aman di klien dan server.
 export type TNode = { id: string; parent_id: string | null; name: string };
 export type Flat<T extends TNode> = T & { depth: number; path: string };
 

@@ -46,7 +46,7 @@ export default async function Reminders({ searchParams }: { searchParams: Promis
     <div className="grid lg:grid-cols-2 gap-5">
       <form action={save} className="card space-y-3"><h2 className="font-bold">Pengaturan</h2>
         <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="enabled" defaultChecked={v.enabled} disabled={dis} /> Aktifkan pengingat harian</label>
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="notify_borrowers" defaultChecked={v.notify_borrowers} disabled={dis} /> Kirim ke pemakai (pemakaian terlambat, pakai email di data personel)</label>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="notify_borrowers" defaultChecked={v.notify_borrowers} disabled={dis} /> Kirim ke pemakai (pemakaian terlambat, pakai email di data karyawan)</label>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="notify_staff" defaultChecked={v.notify_staff} disabled={dis} /> Ringkasan harian ke admin dan pengelola aset (terlambat, servis, garansi)</label>
         <div className="grid sm:grid-cols-3 gap-3">
           <Field label="Ulangi ke pemakai tiap (hari)"><input name="repeat_days" type="number" min={1} max={90} defaultValue={v.repeat_days} className="input" disabled={dis} /></Field>

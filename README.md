@@ -20,7 +20,7 @@ npm run dev
 Import repo, set env `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_ANON_KEY`, deploy.
 
 ## Impor / ekspor CSV
-Menu Aset, Personel, Vendor punya tombol Ekspor CSV dan Impor. Halaman `/import` memuat template dan aturan file.
+Menu Aset, Karyawan, Vendor punya tombol Ekspor CSV dan Impor. Halaman `/import` memuat template dan aturan file.
 
 ## Label barcode
 Menu Aset > Label (atau Cetak label di detail aset) membuat PDF Code 128 untuk kertas A4. Cetak di skala 100%.
