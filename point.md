@@ -1010,3 +1010,6 @@ Permintaan: semua teks "personel" diganti "karyawan".
 - `/assets`: tombol Card | List (pilihan disimpan cookie `asset_view`, default List).
 - Card: foto terbaru aset (ikon bila tak ada), status, nomor, tipe, nama, merek/model/lokasi, pemegang, harga beli, ikon aksi. Urutkan Nomor/Nama.
 - `assets/page.tsx`, baru `assets/view.ts`. Tanpa migrasi.
+
+# Update 48: ikon menu header pas di tengah lingkaran hover - 2026-12-22
+- `NavTabs.tsx`: `gap-2` hanya di tab aktif. Dulu label tersembunyi tetap makan jarak 8px, ikon geser 4px ke kiri.

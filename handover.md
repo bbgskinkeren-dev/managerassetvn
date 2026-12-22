@@ -13,6 +13,7 @@ Rebuild web (Next.js 15 + TypeScript + Supabase + Vercel, UI Bahasa Indonesia) d
 0001 init, 0002 service, 0003 reminders, 0004 agreements, 0005 receipts, 0006 custom_fields, 0007 grid_views, 0008 disposal, 0009 import_templates, 0010 api_webhooks, 0011 tree_logo, **0012 system_log (baru 2026-12-21)**.
 
 ## Riwayat perubahan sesi (terbaru di atas)
+### 2026-12-22: ikon menu header ditengahkan (point.md Update 48)
 ### 2026-12-22: view Card/List di daftar aset (point.md Update 47)
 - `assets/view.ts`, `assets/page.tsx`. Tanpa migrasi.
 ### 2026-12-22: foto barang di form aset baru (point.md Update 46)
