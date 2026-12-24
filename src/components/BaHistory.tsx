@@ -1,10 +1,11 @@
 import Link from "next/link";
+import BaPreview from "@/components/BaPreview";
 import { getCtx } from "@/lib/ctx";
 import { Empty, Pill, Pager, PER_PAGE, pageOf } from "@/components/ui";
 import { tglJam } from "@/lib/format";
-import { isKind, parseAt, receiptHref, type Kind } from "@/lib/receipt";
+import { receiptHref, type Kind } from "@/lib/receipt";
 
-type Sp = { q?: string; page?: string; k?: string; at?: string; j?: string };
+type Sp = { q?: string; page?: string; j?: string };
 
 /** Ambil semua baris (PostgREST membatasi 1000 per permintaan). */
 async function all(q: (a: number, b: number) => any) {
@@ -43,16 +44,8 @@ export default async function BaHistory({ sp }: { sp: Sp }) {
   const { data: signs } = await s.from("ba_signatures").select("history_id,signed_at").in("history_id", rows.map((g) => g.id));
   const signed = new Map((signs ?? []).map((b: any) => [b.history_id, !!b.signed_at]));
   const base = `/circulation?tab=log&j=${jenis}${q ? `&q=${encodeURIComponent(q)}` : ""}`;
-  const at = parseAt(sp.at);
-  const preview = isKind(sp.k) && at ? receiptHref(sp.k, at) : null;
 
   return (<>
-    {preview && (
-      <section className="card mb-4">
-        <div className="flex justify-between items-center gap-2 mb-2"><h2 className="font-bold">Preview Berita Acara</h2>
-          <div className="flex gap-2"><a className="btn-navy" href={preview} target="_blank">Buka / simpan PDF</a><Link className="btn-ghost" href={`${base}&page=${page}`}>Tutup</Link></div></div>
-        <iframe title="Berita Acara" src={preview} className="w-full h-[70vh] bg-white border border-slate-200 rounded-xl" />
-      </section>)}
     <div className="flex gap-2 mb-3">{(["out", "in"] as const).map((k) => (
       <Link key={k} href={`/circulation?tab=log&j=${k}${q ? `&q=${encodeURIComponent(q)}` : ""}`} aria-current={k === jenis ? "page" : undefined}
         className={`btn ${k === jenis ? "bg-brand-navy text-white" : "bg-white text-brand-navy border border-slate-200"}`}>
@@ -66,7 +59,7 @@ export default async function BaHistory({ sp }: { sp: Sp }) {
               {signed.has(g.id) && <Pill tone={signed.get(g.id) ? "emerald" : "rose"}>{signed.get(g.id) ? "Sudah TTD" : "Belum TTD"}</Pill>}</div>
             <p className="text-xs text-brand-muted">{tglJam(g.at)} - {g.assets.join(", ")}</p>
           </div>
-          <div className="flex gap-2"><Link className="btn-ghost" href={`${base}&page=${page}&k=${g.kind}&at=${encodeURIComponent(g.at)}`}>Preview</Link><a className="btn-ghost" href={receiptHref(g.kind, g.at)} target="_blank">PDF</a></div>
+          <div className="flex gap-2"><BaPreview href={receiptHref(g.kind, g.at)} /><a className="btn-ghost" href={receiptHref(g.kind, g.at)} target="_blank">PDF</a></div>
         </div>))}
       <Pager base={base} page={page} per={PER_PAGE} total={list.length} />
     </section>

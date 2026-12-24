@@ -52,3 +52,6 @@ Rebuild web (Next.js 15 + TypeScript + Supabase + Vercel, UI Bahasa Indonesia) d
 
 ### 2026-12-24: sub-tab Riwayat (point.md Update 54)
 - `components/BaHistory.tsx`, `circulation/page.tsx`.
+
+### 2026-12-24: preview pop up (point.md Update 55)
+- `components/BaPreview.tsx`, `components/BaHistory.tsx`.

@@ -9,7 +9,7 @@ import BaHistory from "@/components/BaHistory";
 import ScanButton from "@/components/ScanButton";
 import { isKind, parseAt, receiptHref } from "@/lib/receipt";
 
-export default async function Circulation({ searchParams }: { searchParams: Promise<{ tab?: string; nomor?: string; rc?: string; at?: string; err?: string; ok?: string; q?: string; page?: string; k?: string; j?: string }> }) {
+export default async function Circulation({ searchParams }: { searchParams: Promise<{ tab?: string; nomor?: string; rc?: string; at?: string; err?: string; ok?: string; q?: string; page?: string; j?: string }> }) {
   const sp = await searchParams; const { supabase: s, org, can } = await getCtx();
   const tab = sp.tab === "in" ? "in" : sp.tab === "log" ? "log" : "out";
   const [people, locs, status] = await Promise.all([

@@ -1051,3 +1051,6 @@ Permintaan: semua teks "personel" diganti "karyawan".
 
 # Update 54: Riwayat dipisah - 2026-12-24
 - Sub-tab Serah Terima / Pengembalian (dengan jumlah) di `components/BaHistory.tsx`. Tanpa migrasi.
+
+# Update 55: Preview jadi pop up - 2026-12-24
+- `components/BaPreview.tsx` (dialog), dipakai di Riwayat. Tanpa migrasi.
