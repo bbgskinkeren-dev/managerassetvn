@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
-import { tgl, hariIni } from "@/lib/format";
+import { tgl, tglJam, hariIni } from "@/lib/format";
 import { Pill } from "@/components/ui";
+import SignPad from "./SignPad";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Info aset", robots: { index: false, follow: false }, referrer: "no-referrer" };
@@ -26,6 +27,8 @@ export default async function PublicAsset({ params }: { params: Promise<{ token:
 
   // anggota organisasi yang sudah login: RLS mengizinkan, tampilkan jalan pintas ke detail
   const { data: own } = await s.from("assets").select("id").eq("public_token", token).maybeSingle();
+  const { data: log } = await s.rpc("public_history", { p_token: token });
+  const history = (log ?? []) as { id: string; type: string; at: string; name: string; group: string | null; signed_at: string | null }[];
   const late = !a.disposed && !!a.next_service && a.next_service < hariIni();
 
   return (
@@ -48,6 +51,15 @@ export default async function PublicAsset({ params }: { params: Promise<{ token:
           <Row k="Dipakai sejak" v={tgl(a.holder.since)} />
           {a.holder.due && <Row k="Jatuh tempo" v={tgl(a.holder.due)} />}
         </section>)}
+      <section className="card">
+        <h2 className="font-bold mb-2">Riwayat serah terima</h2>
+        {!history.length ? <p className="text-sm text-brand-muted">Belum ada riwayat.</p> : history.map((h) => (
+          <div key={h.id} className="py-2 border-b border-slate-100 text-sm">
+            <div className="flex justify-between gap-3"><span className="font-semibold">{h.type === "check_out" ? "Diserahkan ke" : "Dikembalikan oleh"} {h.name || "-"}</span><span className="text-brand-muted text-right">{tglJam(h.at)}</span></div>
+            <p className="text-xs text-brand-muted">{h.group ? `${h.group} - ` : ""}{h.signed_at ? `Sudah TTD ${tglJam(h.signed_at)}` : "Belum TTD"}</p>
+            {!h.signed_at && <SignPad token={token} history={h.id} />}
+          </div>))}
+      </section>
       <section className="card">
         <h2 className="font-bold mb-2">Servis</h2>
         {!a.services.length ? <p className="text-sm text-brand-muted">Belum ada catatan servis.</p> : a.services.map((x, i) => (

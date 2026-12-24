@@ -23,7 +23,7 @@ export default async function Receipt({ searchParams }: { searchParams: Promise<
   const kind = sp.k;
   const { supabase: s, org } = await getCtx();
 
-  const { data: hist, error } = await s.from("asset_history").select("asset_id,personnel_id,location_id,comments,actor_name,created_at,due_on")
+  const { data: hist, error } = await s.from("asset_history").select("id,asset_id,personnel_id,location_id,comments,actor_name,created_at,due_on")
     .eq("org_id", org.id).eq("entry_type", ENTRY[kind]).eq("created_at", at).limit(2000);
   if (error) throw new Error(error.message);
   const rows = (hist ?? []) as HistRow[];
@@ -41,6 +41,9 @@ export default async function Receipt({ searchParams }: { searchParams: Promise<
     new Map(locRows.map((l: any) => [l.id, l.name as string])), new Map((agrRows as AgreementRow[]).map((g) => [g.id, g])));
   if (!receipts.length) notFound();
   const set = setRes.data;
+  const { data: signs } = await s.from("ba_signatures").select("history_id,pin,signature,signed_at").in("history_id", (hist ?? []).slice(0, 200).map((h: any) => h.id));
+  const numberOf = new Map((assetRows as AssetRow[]).map((a: any) => [a.id, a.asset_number]));
+  const signOf = new Map((signs ?? []).map((b: any) => [numberOf.get((hist as any[]).find((h) => h.id === b.history_id)?.asset_id), b]));
   const title = kind === "out" ? "Berita Acara Serah Terima" : "Berita Acara Pengembalian";
 
   return (
@@ -91,12 +94,13 @@ export default async function Receipt({ searchParams }: { searchParams: Promise<
                 </div>))}
             </div>)}
 
-          <p className="text-[12px] mt-4">{kind === "out" ? "Dengan menandatangani berita acara ini, pemakai menyatakan telah menerima aset di atas dan setuju pada syarat yang berlaku." : "Dengan menandatangani berita acara ini, petugas menyatakan aset di atas telah diterima kembali."}</p>
+          <p className="text-[12px] mt-4">{kind === "out" ? "Dengan menandatangani berita acara ini, pemakai menyatakan telah menerima aset di atas dan setuju pada syarat yang berlaku." : "Dengan menandatangani berita acara ini, pemakai menyatakan telah mengembalikan aset di atas."}</p>
           <div className="grid grid-cols-2 gap-10 mt-6 break-inside-avoid text-sm">
-            {[kind === "out" ? "Pemakai" : "Yang mengembalikan", "Petugas"].map((who, i) => (
-              <div key={i}><div className="text-slate-600">{who}</div><div className="h-20 border-b border-slate-800" />
-                <div className="mt-1 text-[12px]">{i === 0 ? r.personName : r.actor ?? ""}</div><div className="text-[11px] text-slate-600">Tanggal: ____ / ____ / ________</div></div>))}
+            {[kind === "out" ? "Pemakai" : "Yang mengembalikan"].map((who, i) => (
+              <div key={i}><div className="text-slate-600">{who}</div><div className="h-20 border-b border-slate-800">{i === 0 && signOf.get(r.items[0].number)?.signature && /* eslint-disable-next-line @next/next/no-img-element */ <img src={signOf.get(r.items[0].number).signature} alt="TTD" className="h-full mx-auto" />}</div>
+                <div className="mt-1 text-[12px]">{r.personName}</div><div className="text-[11px] text-slate-600">Tanggal: {i === 0 && signOf.get(r.items[0].number)?.signed_at ? tglJam(signOf.get(r.items[0].number).signed_at) : "____ / ____ / ________"}</div></div>))}
           </div>
+          {signOf.get(r.items[0].number) && !signOf.get(r.items[0].number).signed_at && <p className="no-print mt-3 text-sm">PIN TTD untuk {r.personName}: <b className="font-mono text-lg">{signOf.get(r.items[0].number).pin}</b> (scan QR aset, lalu Tanda tangan)</p>}
           <footer className="mt-6 pt-2 border-t border-slate-400 text-[10px] text-slate-600 flex justify-between gap-4">
             <span className="whitespace-pre-line">{set?.report_footer ?? ""}</span><span>Dicetak {tglJam(new Date().toISOString())}</span>
           </footer>

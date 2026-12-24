@@ -1025,3 +1025,19 @@ Permintaan: semua teks "personel" diganti "karyawan".
 - `/a/[token]`: bagian "Pemakai": nama, jabatan, bagian (grup karyawan), dipakai sejak (tanggal serah terima), jatuh tempo. Hanya saat aset sedang dipakai.
 - Migrasi `0014_public_holder.sql` (fungsi `public_asset`). WAJIB dijalankan di Supabase.
 - Publik: siapa pun yang scan bisa melihat. Belum diuji ke database.
+
+# Diskusi 2026-12-24: TTD serah terima/pengembalian
+- Berita Acara (`/receipt`) sudah ada: kolom TTD pemakai dan petugas, cetak/PDF. TTD tidak dipaksa aplikasi.
+- Opsi belum diputuskan: TTD di layar HP, atau unggah scan BA bertanda tangan. Kode tidak diubah.
+
+# Diskusi 2026-12-24: letak Berita Acara
+- Ada di link "Cetak berita acara" (setelah transaksi) dan "Berita acara" di Riwayat detail aset.
+- Belum ada daftar semua Berita Acara; usul menu daftar (pagination) - menunggu jawaban.
+
+# Update 51: riwayat + TTD lewat scan QR - 2026-12-24 (selesai kode)
+- `/a/[token]`: Riwayat serah terima/pengembalian (30 terakhir), tombol Tanda tangan.
+- PIN 6 digit per Berita Acara, tampil di halaman BA (tidak ikut tercetak). 5x salah = terkunci. TTD pemakai tampil di BA; petugas tetap TTD manual.
+- Migrasi `0015_public_history_sign.sql` WAJIB setelah 0014. Nama pemakai lama terlihat publik.
+
+# Update 52: TTD petugas dihapus - 2026-12-24
+- Berita Acara (serah terima dan pengembalian): hanya kolom TTD pemakai. Nama petugas tetap di bagian atas. `src/app/receipt/page.tsx`.

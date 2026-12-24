@@ -40,3 +40,9 @@ Rebuild web (Next.js 15 + TypeScript + Supabase + Vercel, UI Bahasa Indonesia) d
 
 ### 2026-12-24: pemakai di halaman scan QR (point.md Update 50)
 - `supabase/migrations/0014_public_holder.sql` (jalankan di Supabase), `src/app/a/[token]/page.tsx`.
+
+### 2026-12-24: riwayat + TTD via QR (point.md Update 51)
+- Migrasi `0015`, `src/app/a/[token]/{page,SignPad,actions}`, `src/app/receipt/page.tsx`. Belum diuji di Supabase asli/HP.
+
+### 2026-12-24: kolom TTD petugas dihapus (point.md Update 52)
+- `src/app/receipt/page.tsx`. Tanpa migrasi.
