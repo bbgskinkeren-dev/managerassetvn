@@ -46,3 +46,9 @@ Rebuild web (Next.js 15 + TypeScript + Supabase + Vercel, UI Bahasa Indonesia) d
 
 ### 2026-12-24: kolom TTD petugas dihapus (point.md Update 52)
 - `src/app/receipt/page.tsx`. Tanpa migrasi.
+
+### 2026-12-24: tab Riwayat Serah Terima (point.md Update 53)
+- `components/BaHistory.tsx`, `circulation/page.tsx`. Belum diuji di browser.
+
+### 2026-12-24: sub-tab Riwayat (point.md Update 54)
+- `components/BaHistory.tsx`, `circulation/page.tsx`.

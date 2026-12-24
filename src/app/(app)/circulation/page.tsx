@@ -5,12 +5,13 @@ import Link from "next/link";
 import { getCtx, picklist } from "@/lib/ctx";
 import { PageHead, Flash, Field, Select } from "@/components/ui";
 import { doCheckin, doCheckout } from "./actions";
+import BaHistory from "@/components/BaHistory";
 import ScanButton from "@/components/ScanButton";
 import { isKind, parseAt, receiptHref } from "@/lib/receipt";
 
-export default async function Circulation({ searchParams }: { searchParams: Promise<{ tab?: string; nomor?: string; rc?: string; at?: string; err?: string; ok?: string }> }) {
+export default async function Circulation({ searchParams }: { searchParams: Promise<{ tab?: string; nomor?: string; rc?: string; at?: string; err?: string; ok?: string; q?: string; page?: string; k?: string; j?: string }> }) {
   const sp = await searchParams; const { supabase: s, org, can } = await getCtx();
-  const tab = sp.tab === "in" ? "in" : "out";
+  const tab = sp.tab === "in" ? "in" : sp.tab === "log" ? "log" : "out";
   const [people, locs, status] = await Promise.all([
     s.from("personnel").select("id,first_name,last_name,personnel_number").eq("org_id", org.id).is("deleted_at", null).order("first_name"),
     treeSelect(s, "locations", org.id), picklist(s, org.id, "asset_status"),
@@ -21,8 +22,8 @@ export default async function Circulation({ searchParams }: { searchParams: Prom
     <PageHead title="Serah Terima / Pengembalian" sub="Tempel atau scan nomor aset, satu per baris. Pembaca barcode keyboard langsung mengetik ke kolom ini." />
     <Flash sp={sp} />
     {!sp.err && isKind(sp.rc) && parseAt(sp.at) && <p className="mb-4"><Link href={receiptHref(sp.rc, parseAt(sp.at)!)} target="_blank" className="btn-navy">Cetak berita acara</Link></p>}
-    <div className="flex gap-2 mb-4"><Link href="/circulation?tab=out" className={tabCls(tab === "out")}>Serah Terima</Link><Link href="/circulation?tab=in" className={tabCls(tab === "in")}>Pengembalian</Link></div>
-    {!can.circulate ? <div className="card text-sm">Peran Pembaca tidak boleh serah terima/pengembalian.</div> : (
+    <div className="flex gap-2 mb-4"><Link href="/circulation?tab=out" className={tabCls(tab === "out")}>Serah Terima</Link><Link href="/circulation?tab=in" className={tabCls(tab === "in")}>Pengembalian</Link><Link href="/circulation?tab=log" className={tabCls(tab === "log")}>Riwayat</Link></div>
+    {tab === "log" ? <BaHistory sp={sp} /> : !can.circulate ? <div className="card text-sm">Peran Pembaca tidak boleh serah terima/pengembalian.</div> : (
       <form action={tab === "out" ? doCheckout : doCheckin} className="card max-w-3xl space-y-3">
         <Field label="Nomor aset (satu per baris)"><textarea id="nomor" name="nomor" rows={5} autoFocus required defaultValue={sp.nomor ?? ""} className="input font-mono" /></Field>
         <ScanButton mode="append" target="nomor" />

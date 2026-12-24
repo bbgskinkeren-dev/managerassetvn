@@ -1041,3 +1041,13 @@ Permintaan: semua teks "personel" diganti "karyawan".
 
 # Update 52: TTD petugas dihapus - 2026-12-24
 - Berita Acara (serah terima dan pengembalian): hanya kolom TTD pemakai. Nama petugas tetap di bagian atas. `src/app/receipt/page.tsx`.
+
+# Diskusi 2026-12-24: TTD tanpa PIN
+- Opsi: (1) petugas tekan "Buka TTD", pemakai scan QR & TTD dalam 10 menit (saran); (2) TTD di HP petugas; (3) link sekali pakai via WA; (4) bebas tanpa PIN (tidak disarankan). Menunggu pilihan; kode belum diubah.
+
+# Update 53: tab Riwayat di Serah Terima - 2026-12-24
+- PIN TTD tetap dipakai (keputusan).
+- `/circulation?tab=log`: daftar Berita Acara serah terima/pengembalian, cari, status TTD, Preview, PDF, pagination. File `components/BaHistory.tsx`. Tanpa migrasi.
+
+# Update 54: Riwayat dipisah - 2026-12-24
+- Sub-tab Serah Terima / Pengembalian (dengan jumlah) di `components/BaHistory.tsx`. Tanpa migrasi.
