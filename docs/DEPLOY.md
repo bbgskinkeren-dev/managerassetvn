@@ -202,6 +202,7 @@ Env: `SUPABASE_SERVICE_ROLE_KEY` dan `CRON_SECRET` (sudah ada dari 2C). Tanpa en
 
 ## 19. Halaman publik saat scan QR
 - [ ] Jalankan `0013_public_asset.sql` di Supabase (setelah 0012), baru deploy kode.
+- [ ] Jalankan `0014_public_holder.sql` di Supabase (setelah 0013).
 - [ ] Set env `NEXT_PUBLIC_APP_URL` di Vercel = domain produksi, lalu redeploy.
 - [ ] Cetak 1 label QR, scan pakai kamera HP tanpa login: data ringkas + servis tampil; harga dan pemakai tidak ada.
 - [ ] Detail aset: Nonaktifkan = link kosong; Ganti link = label lama mati.

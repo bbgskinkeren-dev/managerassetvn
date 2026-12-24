@@ -1013,3 +1013,15 @@ Permintaan: semua teks "personel" diganti "karyawan".
 
 # Update 48: ikon menu header pas di tengah lingkaran hover - 2026-12-22
 - `NavTabs.tsx`: `gap-2` hanya di tab aktif. Dulu label tersembunyi tetap makan jarak 8px, ikon geser 4px ke kiri.
+
+# Update 49: pagination nomor di semua daftar menu - 2026-12-24 (selesai kode)
+- `ui.tsx` `Pager`: tombol nomor halaman (1 ... 4 5 6 ... 20) + panah; baru `pageOf`, `PER_PAGE` (25).
+- Otomatis berlaku: Aset, Karyawan, Vendor (25/hal), Log sistem (50/hal).
+- Ditambah: Audit terlambat (dulu maks 100, kini semua), Depresiasi (total tetap dari semua data), Servis, pratinjau Laporan (dulu maks 500), Master tipe/lokasi/grup.
+- Belum: Beranda, Field kustom, Perjanjian, Daftar pilihan, Pencarian, API/webhook, Pengingat. Depresiasi masih maks 500 aset.
+- Master tree: setelah simpan/hapus kembali ke halaman 1. Tanpa migrasi. Belum diuji di browser.
+
+# Update 50: pemakai aset tampil saat scan QR - 2026-12-24 (selesai kode)
+- `/a/[token]`: bagian "Pemakai": nama, jabatan, bagian (grup karyawan), dipakai sejak (tanggal serah terima), jatuh tempo. Hanya saat aset sedang dipakai.
+- Migrasi `0014_public_holder.sql` (fungsi `public_asset`). WAJIB dijalankan di Supabase.
+- Publik: siapa pun yang scan bisa melihat. Belum diuji ke database.

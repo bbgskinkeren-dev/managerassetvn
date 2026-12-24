@@ -60,16 +60,30 @@ export function Stat({ label, value, tone }: { label: string; value: number | st
   );
 }
 
+/** Nomor halaman yang ditampilkan: pertama, terakhir, sekitar halaman aktif; 0 = elipsis. */
+function pageList(page: number, pages: number) {
+  const keep = [...new Set([1, pages, page - 1, page, page + 1])].filter((n) => n >= 1 && n <= pages).sort((a, b) => a - b);
+  return keep.flatMap((n, i) => (i && n - keep[i - 1] > 1 ? (n - keep[i - 1] === 2 ? [n - 1, n] : [0, n]) : [n]));
+}
+
+export const PER_PAGE = 25;
+export const pageOf = (v: string | undefined, total: number, per = PER_PAGE) =>
+  Math.min(Math.max(1, Math.floor(Number(v)) || 1), Math.max(1, Math.ceil(total / per)));
+
 export function Pager({ base, page, per, total }: { base: string; page: number; per: number; total: number }) {
   const pages = Math.max(1, Math.ceil(total / per));
   const href = (p: number) => `${base}${base.includes("?") ? "&" : "?"}page=${p}`;
+  const btn = "btn-ghost h-8 min-w-8 justify-center px-2";
   return (
-    <div className="flex items-center justify-between pt-3 text-xs text-brand-muted">
+    <div className="flex flex-wrap items-center justify-between gap-2 pt-3 text-xs text-brand-muted">
       <span>{total} data - hal {page}/{pages}</span>
-      <div className="flex gap-2">
-        {page > 1 && <a className="btn-ghost h-8" href={href(page - 1)}>Sebelumnya</a>}
-        {page < pages && <a className="btn-ghost h-8" href={href(page + 1)}>Berikutnya</a>}
-      </div>
+      <nav aria-label="Halaman" className="flex flex-wrap items-center gap-1">
+        {page > 1 && <a className={btn} href={href(page - 1)} aria-label="Sebelumnya">&lsaquo;</a>}
+        {pageList(page, pages).map((n, i) => n === 0 ? <span key={`e${i}`} className="px-1">&hellip;</span>
+          : n === page ? <span key={n} aria-current="page" className="grid place-items-center h-8 min-w-8 px-2 rounded-full bg-brand-navy text-white font-bold">{n}</span>
+          : <a key={n} className={btn} href={href(n)}>{n}</a>)}
+        {page < pages && <a className={btn} href={href(page + 1)} aria-label="Berikutnya">&rsaquo;</a>}
+      </nav>
     </div>
   );
 }

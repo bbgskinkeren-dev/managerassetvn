@@ -5,7 +5,7 @@ import { getCtx } from "@/lib/ctx";
 import { str } from "@/lib/format";
 import { fail, done } from "@/lib/go";
 import { canSetParent, descendantIds, flatten, treeOptions, type TNode } from "@/lib/tree";
-import { PageHead, Flash, Field, Select, Empty } from "@/components/ui";
+import { PageHead, Flash, Field, Select, Empty, Pager, PER_PAGE, pageOf } from "@/components/ui";
 
 const TABLES = { asset_types: "Tipe aset", locations: "Lokasi", personnel_groups: "Grup karyawan" } as const;
 type T = keyof typeof TABLES;
@@ -62,7 +62,7 @@ async function remove(table: T, id: string) {
   if (error) fail(url(table), MSG(error)); revalidatePath(url(table)); done(url(table), "Dihapus.");
 }
 
-export default async function MasterTree({ params, searchParams }: { params: Promise<{ kind: string }>; searchParams: Promise<{ err?: string; ok?: string }> }) {
+export default async function MasterTree({ params, searchParams }: { params: Promise<{ kind: string }>; searchParams: Promise<{ err?: string; ok?: string; page?: string }> }) {
   const { kind } = await params; const sp = await searchParams;
   const t = (Object.keys(TABLES) as T[]).find((k) => SLUG[k] === kind); if (!t) notFound();
   const { supabase: s, org, can } = await getCtx();
@@ -70,6 +70,7 @@ export default async function MasterTree({ params, searchParams }: { params: Pro
   const { data } = await s.from(t).select(cols).eq("org_id", org.id).limit(5000);
   const rows = (data ?? []) as unknown as (TNode & { barcode?: string | null })[];
   const tree = flatten(rows);
+  const page = pageOf(sp.page, tree.length);
   return (<>
     <PageHead title={TABLES[t]} sub="Bertingkat lewat induk: pilih induk untuk membuat anak; ubah induk untuk memindahkan satu cabang." action={<Link href="/master" className="btn-ghost">Master data</Link>} /><Flash sp={sp} />
     <div className="grid lg:grid-cols-3 gap-5 items-start">
@@ -81,7 +82,7 @@ export default async function MasterTree({ params, searchParams }: { params: Pro
             <button className="btn-navy w-full">Tambah</button></form>
       </section>)}
       <section className={`card space-y-3 ${can.write ? "lg:col-span-2" : "lg:col-span-3"}`}><h2 className="font-bold">Daftar <span className="text-xs font-semibold text-brand-muted">({rows.length})</span></h2>
-          {rows.length === 0 ? <Empty>Kosong.</Empty> : (<ul className="space-y-1.5" role="tree">{tree.map((r) => {
+          {rows.length === 0 ? <Empty>Kosong.</Empty> : (<ul className="space-y-1.5" role="tree">{tree.slice((page - 1) * PER_PAGE, page * PER_PAGE).map((r) => {
             const row = rows.find((x) => x.id === r.id)!; const ex = new Set([r.id, ...descendantIds(rows, r.id)]);
             return (
               <li key={r.id} role="treeitem" aria-level={r.depth + 1} style={{ marginLeft: Math.min(r.depth, 8) * 14 }} className="bg-brand-shell rounded-xl text-sm">
@@ -102,6 +103,7 @@ export default async function MasterTree({ params, searchParams }: { params: Pro
                     </div>) : null}
                 </details>
               </li>); })}</ul>)}
+          <Pager base={url(t)} page={page} per={PER_PAGE} total={tree.length} />
       </section>
     </div></>);
 }

@@ -7,10 +7,8 @@ import { getCtx } from "@/lib/ctx";
 import { hariIni, ENTRY_LABEL } from "@/lib/format";
 import { isKind, parseParams, KINDS } from "@/lib/reports";
 import { loadReport } from "@/lib/reportData";
-import { PageHead, Field, Select } from "@/components/ui";
+import { PageHead, Field, Select, Pager, PER_PAGE, pageOf } from "@/components/ui";
 import ReportTable from "@/components/ReportTable";
-
-const SHOW = 500;
 
 export default async function ReportPage({ params, searchParams }: { params: Promise<{ kind: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const [{ kind }, sp] = await Promise.all([params, searchParams]);
@@ -23,6 +21,8 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
     treeSelect(s, "asset_types", org.id), treeSelect(s, "locations", org.id),
   ]);
   const opt = (d: any[] | null) => (d ?? []).map((x) => ({ id: x.id, label: x.name }));
+  const page = pageOf(sp.page, r.rows.length);
+  const keep = new URLSearchParams(qs); keep.delete("page");
   const meta = KINDS.find((k) => k.id === kind)!;
   return (<>
     <PageHead title={meta.title} sub={meta.desc} action={
@@ -46,8 +46,8 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
     </form>
     <section className="card !p-2">
       {r.subtitle.length > 0 && <p className="px-3 pt-2 text-xs text-brand-muted">{r.subtitle.join(" - ")}</p>}
-      <ReportTable r={r} limit={SHOW} />
-      {r.rows.length > SHOW && <p className="px-3 py-2 text-xs text-amber-800 font-semibold">Pratinjau {SHOW} dari {r.rows.length} baris. Cetak dan CSV memuat semuanya.</p>}
+      <ReportTable r={{ ...r, rows: r.rows.slice((page - 1) * PER_PAGE, page * PER_PAGE) }} />
+      <div className="px-3 pb-2"><Pager base={`/reports/${kind}${keep.toString() ? `?${keep}` : ""}`} page={page} per={PER_PAGE} total={r.rows.length} /></div>
     </section>
   </>);
 }

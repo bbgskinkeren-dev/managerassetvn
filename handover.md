@@ -34,3 +34,9 @@ Rebuild web (Next.js 15 + TypeScript + Supabase + Vercel, UI Bahasa Indonesia) d
 ## Gerbang yang masih terbuka
 - Uji E2E ke Supabase + Vercel sungguhan (DEPLOY bagian 5-18), uji HP (scan kamera), cetak fisik label/struk, tampilan gelap.
 - Pertanyaan terbuka PRD bagian 10: nama produk, model bisnis, jumlah user/aset, format nomor aset.
+
+### 2026-12-24: pagination nomor (point.md Update 49)
+- `components/ui.tsx` + halaman audit, depreciation, service, reports/[kind], master/[kind]. Tanpa migrasi. Perlu uji browser.
+
+### 2026-12-24: pemakai di halaman scan QR (point.md Update 50)
+- `supabase/migrations/0014_public_holder.sql` (jalankan di Supabase), `src/app/a/[token]/page.tsx`.

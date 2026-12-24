@@ -89,7 +89,7 @@ export default async function AssetDetail({ params, searchParams }: { params: Pr
       </div>
       {a.public_token && (<section className="card mt-5"><div className="flex flex-wrap items-center justify-between gap-3">
         <div><h2 className="font-bold">Halaman publik (scan QR)</h2>
-          <p className="text-xs text-brand-muted mt-0.5">{a.public_page ? "Aktif: siapa pun yang scan QR atau punya link bisa melihat data ringkas dan jadwal servis." : "Nonaktif: link QR aset ini tidak menampilkan apa pun."}</p></div>
+          <p className="text-xs text-brand-muted mt-0.5">{a.public_page ? "Aktif: siapa pun yang scan QR atau punya link bisa melihat data ringkas, nama pemakai beserta jabatan dan bagian, serta jadwal servis." : "Nonaktif: link QR aset ini tidak menampilkan apa pun."}</p></div>
         <div className="flex flex-wrap gap-2">
           {a.public_page && <a className="btn-ghost" href={`/a/${a.public_token}`} target="_blank">Buka halaman</a>}
           {can.write && <form action={setPublicPage.bind(null, id, !a.public_page)}><button className="btn-ghost">{a.public_page ? "Nonaktifkan" : "Aktifkan"}</button></form>}

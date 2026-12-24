@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Info aset", robots: { index: false, 
 
 type Info = {
   org: string; number: string; name: string; type: string | null; location: string | null; brand: string | null; model: string | null;
-  condition: string | null; status: string | null; disposed: boolean; in_use: boolean; next_service: string | null;
+  condition: string | null; status: string | null; disposed: boolean; in_use: boolean; holder?: { name: string; job: string | null; group: string | null; since: string | null; due: string | null } | null; next_service: string | null;
   services: { type: string | null; completed_on: string | null; due_on: string | null }[];
 };
 
@@ -41,6 +41,13 @@ export default async function PublicAsset({ params }: { params: Promise<{ token:
         <Row k="Tipe" v={a.type} /><Row k="Lokasi" v={a.location} /><Row k="Merek / model" v={[a.brand, a.model].filter(Boolean).join(" / ")} />
         <Row k="Status" v={a.status} /><Row k="Kondisi" v={a.condition} /><Row k="Servis berikutnya" v={tgl(a.next_service)} />
       </section>
+      {a.holder && (
+        <section className="card">
+          <h2 className="font-bold mb-2">Pemakai</h2>
+          <Row k="Nama" v={a.holder.name} /><Row k="Jabatan" v={a.holder.job} /><Row k="Bagian" v={a.holder.group} />
+          <Row k="Dipakai sejak" v={tgl(a.holder.since)} />
+          {a.holder.due && <Row k="Jatuh tempo" v={tgl(a.holder.due)} />}
+        </section>)}
       <section className="card">
         <h2 className="font-bold mb-2">Servis</h2>
         {!a.services.length ? <p className="text-sm text-brand-muted">Belum ada catatan servis.</p> : a.services.map((x, i) => (
